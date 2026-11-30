@@ -51,9 +51,8 @@ export function TestChat({ operationId }: { operationId: string }) {
         </p>
       )}
       {error && <p className="error">{error}</p>}
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="inline-form">
         <input
-          style={{ flex: 1, minWidth: 0 }}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send()}

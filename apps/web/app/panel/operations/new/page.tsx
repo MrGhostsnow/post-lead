@@ -16,8 +16,8 @@ export default async function NewOperationPage() {
     : [];
 
   return (
-    <main className="page" style={{ maxWidth: 820 }}>
-      <Link href="/panel" className="crumb">← Clientes</Link>
+    <main className="page narrow">
+      <Link href="/panel" className="crumb">← Todos os clientes</Link>
       <div className="page-head"><h1>Novo cliente</h1></div>
       {list.length === 0 ? <p className="error">Você não faz parte de nenhuma agência.</p> : <NewOperationForm agencies={list} defaults={DEFAULT_VALUES} />}
     </main>

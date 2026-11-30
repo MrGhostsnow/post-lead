@@ -33,78 +33,86 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
 
   return (
     <main className="page">
-      <Link href="/panel" className="crumb">← Clientes</Link>
+      <Link href="/panel" className="crumb">← Todos os clientes</Link>
       <div className="page-head">
-        <div style={{ flex: 1 }}>
+        <div>
           <h1>{operation.name}</h1>
           <p className="muted">
-            {operation.mode === "team" ? "Equipe de vendedores" : "Atendido pelo dono"} · prazo de resposta {operation.firstResponseMinutes} min ·{" "}
+            {operation.mode === "team" ? "Equipe de vendedores" : "Atendido pelo dono"} · responder em até {operation.firstResponseMinutes} min ·{" "}
             {operation.phoneNumberId ? "WhatsApp conectado" : "WhatsApp não conectado"}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="actions">
           <Link href={`/panel/operations/${operation.id}/assistant`} className="button secondary">
-            IA: {readAssistantSettings(operation.assistant)?.enabled ? "ligada" : "desligada"}
+            IA de atendimento · {readAssistantSettings(operation.assistant)?.enabled ? "ligada" : "desligada"}
           </Link>
           <Link href={`/panel/operations/${operation.id}/edit`} className="button secondary">Editar cliente</Link>
         </div>
       </div>
 
-      <div className="stats">
-        <div className="stat"><b>{week.leadsReceived}</b><span>leads em 7 dias</span></div>
-        <div className="stat"><b>{pct(week.contactedWithinMinuteRate)}</b><span>contatados em até 1 min</span></div>
-        <div className="stat"><b>{week.repliedWithoutBusinessAnswer}</b><span>sem resposta da equipe</span></div>
-        <div className="stat">
+      <div className="strip">
+        <div><b>{week.leadsReceived}</b><span>leads em 7 dias</span></div>
+        <div><b>{pct(week.contactedWithinMinuteRate)}</b><span>respondidos em até 1 min</span></div>
+        <div>
           <b>{week.medianBusinessResponseMinutes === null ? "–" : `${week.medianBusinessResponseMinutes} min`}</b>
-          <span>para a equipe responder</span>
+          <span>tempo de resposta da equipe</span>
         </div>
-        <div className="stat"><b style={{ color: late ? "var(--late)" : undefined }}>{late}</b><span>atrasados agora</span></div>
-        <div className="stat">
+        <div><b>{week.repliedWithoutBusinessAnswer}</b><span>ficaram sem resposta</span></div>
+        <div className={late ? "is-late" : undefined}><b>{late}</b><span>atrasados agora</span></div>
+        <div>
           <b>{week.stages.won}</b>
-          <span>ganhos em 7 dias{week.wonValueCents > 0 && <> · {formatMoney(week.wonValueCents)}</>}</span>
+          <span>vendas em 7 dias{week.wonValueCents > 0 && <> · {formatMoney(week.wonValueCents)}</>}</span>
         </div>
       </div>
 
       <div className="grid grid-2">
-        <section className="card table-wrap">
+        <section className="card">
           <h2>Leads</h2>
           {leads.length === 0 ? (
-            <p className="empty">Nenhum lead ainda.</p>
+            <div className="empty-state">
+              <p className="muted">
+                {operation.phoneNumberId
+                  ? "Nenhum lead ainda. Assim que alguém escrever para o WhatsApp do cliente, ele aparece aqui."
+                  : "Conecte o WhatsApp do cliente ao lado para começar a receber os leads."}
+              </p>
+            </div>
           ) : (
-            <table>
-              <thead>
-                <tr><th>Situação</th><th>Lead</th><th>Origem</th><th>Etapa</th><th>Responsável</th><th>Chegou</th></tr>
-              </thead>
-              <tbody>
-                {leads.map((lead) => (
-                  <tr key={lead.id}>
-                    <td><TemperatureBadge value={lead.temperature} /></td>
-                    <td>
-                      <b className="nowrap">{lead.contactName ?? "Sem nome"}</b>
-                      <br /><span className="small nowrap">{formatPhone(lead.contactPhone)}</span>
-                      {lead.assistantLabel && <><br /><span className="small">{lead.assistantLabel}</span></>}
-                      {lead.handoffSummary && <><br /><span className="small" title={lead.handoffSummary}>{lead.handoffSummary.split(" · Motivo:")[0]}</span></>}
-                    </td>
-                    <td>
-                      {SOURCE_LABEL[lead.source] ?? lead.source}
-                      {lead.campaign && <><br /><span className="small">{lead.campaign}</span></>}
-                      {lead.knownContact && <><br /><span className="small">já era contato</span></>}
-                    </td>
-                    <td>
-                      {STAGE_LABEL[lead.stage] ?? lead.stage}
-                      {lead.saleValueCents ? <><br /><span className="small nowrap">{formatMoney(lead.saleValueCents)}</span></> : null}
-                    </td>
-                    <td>{lead.ownerName ?? <span className="small">–</span>}</td>
-                    <td className="small nowrap">{formatDateTime(lead.receivedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-wrap">
+              <table className="leads">
+                <thead>
+                  <tr><th>Lead</th><th>Situação</th><th>Etapa</th><th>Origem</th><th>Responsável</th><th>Chegou</th></tr>
+                </thead>
+                <tbody>
+                  {leads.map((lead) => (
+                    <tr key={lead.id} className={`t-${lead.temperature}`}>
+                      <td>
+                        <span className="lead-name nowrap">{lead.contactName ?? "Sem nome"}</span>
+                        <span className="meta num nowrap">{formatPhone(lead.contactPhone)}</span>
+                        {lead.assistantLabel && <span className="meta">{lead.assistantLabel}</span>}
+                        {lead.handoffSummary && <span className="meta" title={lead.handoffSummary}>{lead.handoffSummary.split(" · Motivo:")[0]}</span>}
+                      </td>
+                      <td><TemperatureBadge value={lead.temperature} /></td>
+                      <td>
+                        {STAGE_LABEL[lead.stage] ?? lead.stage}
+                        {lead.saleValueCents ? <span className="meta num nowrap">{formatMoney(lead.saleValueCents)}</span> : null}
+                      </td>
+                      <td>
+                        {lead.source === "whatsapp" ? <span className="small">Direto no WhatsApp</span> : SOURCE_LABEL[lead.source] ?? lead.source}
+                        {lead.campaign && <span className="meta">{lead.campaign}</span>}
+                        {lead.knownContact && <span className="meta">já era contato</span>}
+                      </td>
+                      <td>{lead.ownerName ?? <span className="small">–</span>}</td>
+                      <td className="small nowrap num">{formatDateTime(lead.receivedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
-        <aside className="grid" style={{ alignContent: "start" }}>
-          <section className="card stack">
+        <aside className="panel">
+          <section className="stack">
             <h2>WhatsApp do cliente</h2>
             <ul className="list">
               <li>
@@ -136,31 +144,29 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
                 connected={Boolean(operation.whatsappConnectedAt)}
               />
             ) : (
-              <p className="small">
-                Para conectar pelo painel, configure NEXT_PUBLIC_META_APP_ID e NEXT_PUBLIC_META_ES_CONFIG_ID (veja docs/whatsapp-onboarding.md).
-              </p>
+              <p className="small">A conexão pelo painel ainda não está configurada neste ambiente.</p>
             )}
           </section>
 
-          <section className="card">
-            <h2>Pessoas</h2>
+          <section>
+            <h2>{operation.mode === "solo" ? "Quem recebe os avisos" : "Equipe"}</h2>
             <ul className="list">
               {team.map((p) => (
                 <li key={p.id}>
                   <span>{p.name}{!p.active && <span className="small"> (inativo)</span>}</span>
-                  <span className="small">{p.role === "manager" ? "Gestor" : "Vendedor"} · {formatPhone(p.whatsappNumber)}</span>
+                  <span className="small">{operation.mode === "solo" ? "Dono" : p.role === "manager" ? "Gestor" : "Vendedor"} · <span className="num">{formatPhone(p.whatsappNumber)}</span></span>
                 </li>
               ))}
             </ul>
           </section>
 
-          <section className="card">
-            <h2>Link do cliente</h2>
+          <section>
+            <h2>Link de acompanhamento</h2>
             <ClientLinkControl operationId={operation.id} url={clientUrl} />
           </section>
 
-          <section className="card">
-            <h2>Ativação</h2>
+          <section>
+            <h2>Antes e depois</h2>
             <ul className="list">
               <li>
                 <span>Histórico de 180 dias</span>
@@ -186,7 +192,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
             </ul>
           </section>
 
-          <section className="card">
+          <section>
             <h2>Relatórios semanais</h2>
             {reports.length === 0 ? (
               <p className="small">O primeiro sai na próxima segunda às 8h.</p>

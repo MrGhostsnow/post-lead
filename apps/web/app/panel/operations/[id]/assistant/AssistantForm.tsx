@@ -10,9 +10,9 @@ export function AssistantForm({ operationId, initial }: { operationId: string; i
 
   return (
     <form action={action} className="stack">
-      <label className="field" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <input type="checkbox" name="enabled" style={{ width: "auto" }} defaultChecked={val("enabled") === "on"} />
-        <span style={{ fontWeight: 500 }}>IA ligada para os próximos leads deste cliente</span>
+      <label className="toggle">
+        <input type="checkbox" name="enabled" defaultChecked={val("enabled") === "on"} />
+        <span>IA ligada para os próximos leads deste cliente</span>
       </label>
 
       <fieldset>
@@ -74,7 +74,7 @@ export function AssistantForm({ operationId, initial }: { operationId: string; i
 
       {state.status === "error" && <p className="error">{state.message}</p>}
       {state.status === "saved" && <p className="notice">Salvo. Vale para os próximos leads; cada versão fica na lista ao lado.</p>}
-      <div><button type="submit" className="button" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button></div>
+      <div><button type="submit" className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button></div>
     </form>
   );
 }

@@ -18,7 +18,7 @@ export function LoginForm({ next }: { next: string }) {
         <input name="email" type="email" required placeholder="voce@agencia.com.br" autoComplete="email" />
       </label>
       {state.status === "error" && <p className="error">{state.message}</p>}
-      <button type="submit" className="button" disabled={pending}>
+      <button type="submit" className="button primary" disabled={pending}>
         {pending ? "Enviando…" : "Enviar link de acesso"}
       </button>
     </form>

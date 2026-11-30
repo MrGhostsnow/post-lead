@@ -29,8 +29,8 @@ export function EditOperationForm({ operationId, initial }: { operationId: strin
 
       {state.status === "error" && <p className="error">{state.message}</p>}
       {state.status === "saved" && <p className="notice">Alterações salvas. {teamSummary(state.team)}</p>}
-      <div style={{ display: "flex", gap: 8 }}>
-        <button type="submit" className="button" disabled={pending}>{pending ? "Salvando…" : "Salvar alterações"}</button>
+      <div className="actions">
+        <button type="submit" className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar alterações"}</button>
         <Link href={`/panel/operations/${operationId}`} className="button secondary">Voltar ao cliente</Link>
       </div>
     </form>

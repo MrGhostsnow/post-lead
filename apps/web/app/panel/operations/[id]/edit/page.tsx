@@ -17,7 +17,7 @@ export default async function EditOperationPage({ params }: { params: Promise<{ 
   const team = await operationPeople(operation.id);
 
   return (
-    <main className="page" style={{ maxWidth: 820 }}>
+    <main className="page narrow">
       <Link href={`/panel/operations/${operation.id}`} className="crumb">← {operation.name}</Link>
       <div className="page-head"><h1>Editar cliente</h1></div>
       <EditOperationForm operationId={operation.id} initial={operationFormValues(operation, team)} />

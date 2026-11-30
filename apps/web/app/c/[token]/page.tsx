@@ -48,9 +48,9 @@ export default async function ClientView({ params }: { params: Promise<{ token: 
         <div className="stat"><b>{week.repliedWithoutBusinessAnswer}</b><span>escreveram e ficaram sem resposta</span></div>
       </div>
 
-      <section className="card" style={{ marginBottom: 16 }}>
+      <section className="client-summary">
         <h2>Funil</h2>
-        <div className="stats" style={{ margin: 0 }}>
+        <div className="stats">
           {(["new", "in_progress", "won", "lost", "no_reply"] as const).map((stage) => (
             <div key={stage} className="stat"><b>{stages[stage]}</b><span>{STAGE_LABEL[stage]}</span></div>
           ))}

@@ -105,7 +105,7 @@ export function ConnectWhatsApp(props: { operationId: string; appId: string; con
   return (
     <div className="stack">
       <div>
-        <button className="button" onClick={launch} disabled={state.status === "working"}>
+        <button className="button primary" onClick={launch} disabled={state.status === "working"}>
           {state.status === "working" ? "Conectando…" : props.connected ? "Reconectar WhatsApp" : "Conectar WhatsApp"}
         </button>
       </div>

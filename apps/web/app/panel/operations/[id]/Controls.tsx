@@ -8,23 +8,24 @@ export function ClientLinkControl({ operationId, url }: { operationId: string; u
 
   return (
     <div className="stack">
-      <p className="code">{url}</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <p className="small">O dono abre quando quiser para ver os leads e os números. Só leitura, sem login.</p>
+      <div className="actions">
         <button
           type="button"
-          className="button secondary"
+          className="button secondary small-button"
           onClick={async () => {
             await navigator.clipboard.writeText(url);
             setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
           }}
         >
-          {copied ? "Copiado" : "Copiar link"}
+          {copied ? "Link copiado" : "Copiar link"}
         </button>
+        <a href={url} target="_blank" rel="noreferrer" className="button secondary small-button">Abrir</a>
         <form action={revokeClientLinks.bind(null, operationId)}>
-          <button type="submit" className="button secondary">Revogar e gerar outro</button>
+          <button type="submit" className="linklike small">Trocar o link</button>
         </form>
       </div>
-      <p className="small">Quem tiver o link vê os leads deste cliente, sem poder editar.</p>
     </div>
   );
 }

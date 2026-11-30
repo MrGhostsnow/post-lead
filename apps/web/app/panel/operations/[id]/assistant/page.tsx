@@ -32,10 +32,10 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
       <Link href={`/panel/operations/${operation.id}`} className="crumb">← {operation.name}</Link>
       <div className="page-head">
         <div>
-          <h1>IA de pré-atendimento</h1>
+          <h1>IA de atendimento</h1>
           <p className="muted">
             {settings?.enabled ? "Ligada" : "Desligada"} · conversa com o lead só para coletar os dados e passa para o vendedor com um resumo
-            {!getAssistantModel() && " · chave da IA não configurada: os leads recebem a resposta fixa"}
+            {!getAssistantModel() && " · IA indisponível neste ambiente: os leads recebem a resposta fixa"}
           </p>
         </div>
       </div>
@@ -45,13 +45,13 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
           <AssistantForm operationId={operation.id} initial={assistantFormValues(settings, operation.name)} />
         </section>
 
-        <aside className="grid" style={{ alignContent: "start" }}>
-          <section className="card">
+        <aside className="panel">
+          <section>
             <h2>Testar conversa</h2>
             <TestChat operationId={operation.id} />
           </section>
 
-          <section className="card">
+          <section>
             <h2>Perguntas do histórico</h2>
             {activation.faqSuggestions.length === 0 ? (
               <p className="small">Aparecem aqui depois da ativação, lidas uma vez do histórico de 180 dias (sem os contatos da agenda).</p>
@@ -65,7 +65,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
             )}
           </section>
 
-          <section className="card">
+          <section>
             <h2>Aberturas</h2>
             <ul className="list">
               {openings.map((o) => (
@@ -77,7 +77,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
             </ul>
           </section>
 
-          <section className="card">
+          <section>
             <h2>Versões</h2>
             {versions.length === 0 ? (
               <p className="small">Nenhuma versão salva ainda.</p>

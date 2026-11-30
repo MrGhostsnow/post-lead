@@ -44,7 +44,7 @@ export function NewOperationForm({
       <OperationFields val={val} />
 
       {state.status === "error" && <p className="error">{state.message}</p>}
-      <div><button type="submit" className="button" disabled={pending}>{pending ? "Salvando…" : "Cadastrar cliente"}</button></div>
+      <div><button type="submit" className="button primary" disabled={pending}>{pending ? "Salvando…" : "Cadastrar cliente"}</button></div>
     </form>
   );
 }
