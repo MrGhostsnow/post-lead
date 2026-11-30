@@ -56,10 +56,12 @@ App: Post Lead Dev (`1716907806534507`) · Business: Snow Tech (`239381402471959
 
 ## Draft status (submission 1721241252767829, autosaved)
 
-- Business description and the usage text for both WhatsApp permissions: filled.
+- Done: business description, usage text for both WhatsApp permissions, data
+  handling (4 processors, Snow Tech / Brazil, no national security requests,
+  "none of the above" for authority-request policies), reviewer instructions
+  (Facebook Login: yes), Website platform added in App settings → Basic.
 - Still for the owner to do: tick the "if approved, data will be used as permitted"
-  boxes (messaging, management, public_profile), upload both videos, answer
-  the data handling questions, write the reviewer instructions, then submit.
+  boxes (messaging, management, public_profile), upload both videos, then submit.
 
 ### Suggested answers — data handling (legal attestations, confirm before ticking)
 
