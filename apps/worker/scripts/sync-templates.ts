@@ -13,11 +13,11 @@
  */
 import {
   createTemplateManager,
+  demoTemplateDefinition,
   syncTemplates,
   TEMPLATE_DEFINITIONS,
   templateProblems,
   type TemplateAudience,
-  type TemplateDefinition,
 } from "@post-lead/core";
 
 function arg(name: string) {
@@ -38,15 +38,7 @@ async function main() {
   const manager = createTemplateManager({ accessToken, apiVersion });
 
   if (process.argv.includes("--demo")) {
-    const stamp = new Date().toISOString().slice(0, 16).replace(/\D/g, "");
-    const demo: TemplateDefinition = {
-      name: `post_lead_demo_${stamp}`,
-      audience: "lead",
-      category: "MARKETING",
-      language: "pt_BR",
-      body: "Oi, {{1}}! Esta é uma mensagem de demonstração do Post Lead. Responda SAIR para não receber mais mensagens.",
-      examples: ["Maria"],
-    };
+    const demo = demoTemplateDefinition();
     console.log(`Creating template ${demo.name} on WABA ${wabaId}…`);
     const created = await manager.create(wabaId, demo);
     console.log(`Created: id=${created.id} status=${created.status}`);

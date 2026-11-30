@@ -11,6 +11,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <div className="topbar-inner">
           <nav className="topnav">
             <Link href="/panel" className="brand">Post Lead</Link>
+            <Link href="/panel/templates" className="small">Modelos</Link>
             <Link href="/panel/sandbox" className="small">Sandbox</Link>
           </nav>
           <form action="/auth/signout" method="post">

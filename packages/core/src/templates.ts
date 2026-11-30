@@ -240,3 +240,19 @@ export async function syncTemplates(
   }
   return results;
 }
+
+/**
+ * A throwaway template with a unique name, used to show template creation
+ * (e.g. in the Meta App Review recording) without touching the real ones.
+ */
+export function demoTemplateDefinition(now: Date = new Date()): TemplateDefinition {
+  const stamp = now.toISOString().slice(0, 16).replace(/\D/g, "");
+  return {
+    name: `post_lead_demo_${stamp}`,
+    audience: "lead",
+    category: "MARKETING",
+    language: "pt_BR",
+    body: "Oi, {{1}}! Esta é uma mensagem de demonstração do Post Lead. Responda SAIR para não receber mais mensagens.",
+    examples: ["Maria"],
+  };
+}

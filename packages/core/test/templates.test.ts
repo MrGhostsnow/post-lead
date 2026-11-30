@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  demoTemplateDefinition,
   renderTemplate,
   syncTemplates,
   TEMPLATE_DEFINITIONS,
@@ -63,5 +64,14 @@ describe("syncTemplates", () => {
     expect(results.find((r) => r.name === "notify_new_lead")).toEqual({ name: "notify_new_lead", result: "exists", status: "PENDING" });
     expect(results.find((r) => r.name === "weekly_report")).toMatchObject({ result: "failed", error: "Invalid parameter" });
     expect(results.filter((r) => r.result === "created")).toHaveLength(5);
+  });
+});
+
+describe("demoTemplateDefinition", () => {
+  it("is a valid template with a unique, Meta-safe name", () => {
+    const demo = demoTemplateDefinition(new Date("2026-11-30T23:05:00Z"));
+    expect(demo.name).toBe("post_lead_demo_202611302305");
+    expect(demo.name).toMatch(/^[a-z0-9_]+$/);
+    expect(templateProblems(demo)).toEqual([]);
   });
 });
