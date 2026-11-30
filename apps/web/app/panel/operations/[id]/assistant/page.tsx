@@ -11,7 +11,7 @@ import { AssistantForm } from "./AssistantForm";
 import { TestChat } from "./TestChat";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "IA de pré-atendimento · Post Lead" };
+export const metadata = { title: "IA de atendimento · Post Lead" };
 
 export default async function AssistantPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
