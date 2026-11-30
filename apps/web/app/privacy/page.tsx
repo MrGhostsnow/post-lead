@@ -76,7 +76,8 @@ export default function PrivacyPage() {
           Você pode pedir acesso, correção ou exclusão dos seus dados, ou informações sobre o tratamento. Se você é
           lead de um Cliente, também pode falar diretamente com a empresa com quem conversou. Para pedir a exclusão
           dos seus dados, escreva para <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> informando o número
-          de telefone usado no WhatsApp. Respondemos em até 15 dias.
+          de telefone usado no WhatsApp. Respondemos em até 15 dias. O passo a passo está em{" "}
+          <a href="/data-deletion">Exclusão de dados</a>, e as regras de uso em <a href="/terms">Termos de Uso</a>.
         </p>
 
         <h2>7. Segurança</h2>
