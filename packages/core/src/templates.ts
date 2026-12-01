@@ -163,7 +163,7 @@ export function templateCreatePayload(definition: TemplateDefinition) {
   return { name: definition.name, language: definition.language, category: definition.category, components };
 }
 
-export type TemplateStatus = { name: string; language: string; status: string; category?: string };
+export type TemplateStatus = { name: string; language: string; status: string; category?: string; body?: string };
 
 /**
  * Template management on a WhatsApp Business Account through the Graph API.
@@ -191,10 +191,15 @@ export function createTemplateManager(options: { accessToken: string; apiVersion
   return {
     async list(wabaId: string): Promise<TemplateStatus[]> {
       const out: TemplateStatus[] = [];
-      let url: string | undefined = `${base}/${wabaId}/message_templates?fields=name,language,status,category&limit=200`;
+      let url: string | undefined = `${base}/${wabaId}/message_templates?fields=name,language,status,category,components&limit=200`;
       while (url) {
-        const page: { data?: TemplateStatus[]; paging?: { next?: string } } = await call(url);
-        out.push(...(page.data ?? []));
+        const page: {
+          data?: (TemplateStatus & { components?: { type: string; text?: string }[] })[];
+          paging?: { next?: string };
+        } = await call(url);
+        for (const { components, ...t } of page.data ?? []) {
+          out.push({ ...t, body: components?.find((c) => c.type === "BODY")?.text });
+        }
         url = page.paging?.next;
       }
       return out;

@@ -12,14 +12,14 @@ export function TemplateButtons() {
 
   return (
     <div className="stack">
-      <div className="sandbox-buttons">
+      <div className="actions">
         <form action={runMissing}>
-          <button className="button" disabled={missingPending}>
+          <button className="button secondary small-button" disabled={missingPending}>
             {missingPending ? "Criando…" : "Criar modelos que faltam"}
           </button>
         </form>
         <form action={runDemo}>
-          <button className="button secondary" disabled={demoPending}>
+          <button className="linklike small" disabled={demoPending}>
             {demoPending ? "Criando…" : "Criar modelo de demonstração"}
           </button>
         </form>

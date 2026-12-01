@@ -282,3 +282,39 @@ legend + * { clear: both; }
 .advanced summary { cursor: pointer; font-size: 14px; color: var(--ink-2); list-style-position: outside; }
 .advanced summary:hover { color: var(--ink); }
 .advanced[open] summary { margin-bottom: 14px; }
+
+/* ── Templates ───────────────────────────────────────── */
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: -8px 0 24px; border-bottom: 1px solid var(--line); }
+.tab { padding: 8px 12px; font-size: 14px; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--ink); text-decoration: none; }
+.tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.section-head h2 { margin: 0; }
+
+.template-form { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .template-form { grid-template-columns: 1fr; } }
+.template-form .examples { border-top: 0; padding: 14px 16px; background: var(--sunk); border-radius: var(--radius); }
+.template-form .examples legend { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); float: none; padding: 0; }
+
+.wa-preview { position: sticky; top: 84px; display: grid; gap: 8px; }
+.wa-screen { background: #e9e1d4; background-image: radial-gradient(rgba(90, 70, 40, 0.06) 1px, transparent 1px); background-size: 14px 14px; border-radius: var(--radius); padding: 18px 14px; min-height: 180px; }
+.wa-bubble { background: #fffefb; border-radius: 10px; border-top-left-radius: 2px; max-width: 92%; box-shadow: 0 1px 1px rgba(60, 50, 30, 0.12); overflow: hidden; }
+.wa-bubble p { margin: 0; padding: 9px 12px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-buttons { display: grid; border-top: 1px solid var(--line); }
+.wa-buttons span { text-align: center; color: #2b7a62; font-size: 14px; padding: 8px; }
+.wa-buttons span + span { border-top: 1px solid var(--line); }
+.wa-empty { margin: 40px 0; text-align: center; }
+
+.template-list { list-style: none; margin: 0; padding: 0; }
+.template-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+.template-list li:first-child { border-top: 0; }
+.template-list p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); max-width: 80ch; }
+.template-meta { display: grid; justify-items: end; align-content: start; gap: 4px; text-align: right; }
+
+.system-templates summary { cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; list-style: none; }
+.system-templates summary::-webkit-details-marker { display: none; }
+.system-templates summary h2 { margin: 0; }
+.system-templates summary h2::after { content: " +"; color: var(--ink-3); font-weight: 400; }
+.system-templates[open] summary h2::after { content: " −"; }
+.system-templates[open] summary { margin-bottom: 12px; }
+.system-templates .actions { margin-top: 16px; align-items: center; }
