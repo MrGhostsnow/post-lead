@@ -27,13 +27,21 @@ export function OperationFields({ val, editing = false }: { val: (name: string) 
         </label>
       </fieldset>
 
-      <fieldset>
-        <legend>WhatsApp</legend>
-        <label className="field">
-          <span>ID do número do WhatsApp do cliente</span>
-          <input name="phoneNumberId" placeholder="Pode ficar vazio até conectar o número" defaultValue={val("phoneNumberId")} />
-        </label>
-      </fieldset>
+      {editing ? (
+        <details className="advanced">
+          <summary>Conexão do WhatsApp (avançado)</summary>
+          <label className="field">
+            <span>Código do número na Meta</span>
+            <input name="phoneNumberId" defaultValue={val("phoneNumberId")} />
+            <small>
+              Identificação interna que a Meta dá ao número do cliente. É preenchida sozinha quando o cliente conecta pelo
+              botão “Conectar WhatsApp”. Só mexa aqui se o suporte pedir.
+            </small>
+          </label>
+        </details>
+      ) : (
+        <input type="hidden" name="phoneNumberId" value="" />
+      )}
 
       <fieldset>
         <legend>Atendimento automático</legend>
