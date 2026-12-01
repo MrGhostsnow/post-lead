@@ -1,42 +1,56 @@
 import "server-only";
-import { createTemplateManager, decryptSecret } from "@post-lead/core";
-import { inArray, operations } from "@post-lead/db";
-import { agencyIdsFor } from "./auth";
+import {
+  createTemplateManager,
+  decryptSecret,
+  libraryTemplateDefinition,
+  syncTemplates,
+  type TemplateManager,
+  type TemplateStatus,
+  type TemplateSyncResult,
+} from "@post-lead/core";
+import { and, eq, inArray, isNotNull, operations, templateLibrary } from "@post-lead/db";
 import { getDb } from "./server";
 
-export type TemplateAccount = { id: string; label: string; wabaId: string; kind: "agency" | "client" };
+export type ClientAccount = { operationId: string; name: string; wabaId: string; manager: TemplateManager };
 
-const AGENCY = "agency";
+const apiVersion = () => process.env.GRAPH_API_VERSION ?? "v25.0";
 
-/** WhatsApp accounts the user may manage templates on: the agency's and each connected client's. */
-export async function templateAccounts(userId: string): Promise<TemplateAccount[]> {
-  const accounts: TemplateAccount[] = [];
-  if (process.env.META_ACCESS_TOKEN && process.env.TOOL_WABA_ID) {
-    accounts.push({ id: AGENCY, label: "Agência (avisos para a equipe)", wabaId: process.env.TOOL_WABA_ID, kind: "agency" });
-  }
-  const agencies = await agencyIdsFor(userId);
-  if (agencies.length) {
-    const ops = await getDb().select().from(operations).where(inArray(operations.agencyId, agencies));
-    for (const op of ops) {
-      if (op.wabaId && op.accessTokenEncrypted) accounts.push({ id: op.id, label: op.name, wabaId: op.wabaId, kind: "client" });
-    }
-  }
-  return accounts;
+/** Clients of these agencies whose WhatsApp was connected through the panel (we hold their token). */
+export async function connectedClients(agencyIds: string[]): Promise<ClientAccount[]> {
+  const key = process.env.TOKEN_ENCRYPTION_KEY;
+  if (!key || agencyIds.length === 0) return [];
+  const ops = await getDb()
+    .select()
+    .from(operations)
+    .where(and(inArray(operations.agencyId, agencyIds), isNotNull(operations.wabaId), isNotNull(operations.accessTokenEncrypted)));
+  return ops.map((op) => ({
+    operationId: op.id,
+    name: op.name,
+    wabaId: op.wabaId!,
+    manager: createTemplateManager({ accessToken: decryptSecret(op.accessTokenEncrypted!, key), apiVersion: apiVersion() }),
+  }));
 }
 
-/** A template manager for one of the user's accounts, or null if it is not theirs or not usable. */
-export async function templateManagerFor(userId: string, accountId: string) {
-  const apiVersion = process.env.GRAPH_API_VERSION ?? "v25.0";
-  const account = (await templateAccounts(userId)).find((a) => a.id === accountId);
-  if (!account) return null;
+export async function libraryFor(agencyIds: string[]) {
+  if (agencyIds.length === 0) return [];
+  return getDb().select().from(templateLibrary).where(inArray(templateLibrary.agencyId, agencyIds)).orderBy(templateLibrary.createdAt);
+}
 
-  if (account.kind === "agency") {
-    return { account, manager: createTemplateManager({ accessToken: process.env.META_ACCESS_TOKEN!, apiVersion }) };
-  }
+/** Submits the agency's library (and the system's lead templates) to one client; existing ones are left alone. */
+export async function syncClient(client: ClientAccount, agencyId: string): Promise<TemplateSyncResult[]> {
+  const library = await getDb().select().from(templateLibrary).where(eq(templateLibrary.agencyId, agencyId));
+  return syncTemplates(client.manager, client.wabaId, ["lead"], library.map(libraryTemplateDefinition));
+}
 
-  const key = process.env.TOKEN_ENCRYPTION_KEY;
-  if (!key) return null;
-  const [op] = await getDb().select().from(operations).where(inArray(operations.id, [account.id]));
-  if (!op?.accessTokenEncrypted) return null;
-  return { account, manager: createTemplateManager({ accessToken: decryptSecret(op.accessTokenEncrypted, key), apiVersion }) };
+/** Status of every template on each client's account; an error per client instead of failing the page. */
+export async function clientTemplateStatuses(clients: ClientAccount[]) {
+  return Promise.all(
+    clients.map(async (c) => {
+      try {
+        return { operationId: c.operationId, name: c.name, templates: await c.manager.list(c.wabaId), error: null as string | null };
+      } catch (error) {
+        return { operationId: c.operationId, name: c.name, templates: [] as TemplateStatus[], error: (error as Error).message };
+      }
+    }),
+  );
 }

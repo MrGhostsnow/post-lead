@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createDemoTemplate, createMissingTemplates, type TemplateActionState } from "./actions";
+import { createDemoTemplate, createMissingTemplates, syncAllClients, type TemplateActionState } from "./actions";
 
 const idle: TemplateActionState = { status: "idle" };
 
@@ -15,7 +15,7 @@ export function TemplateButtons() {
       <div className="actions">
         <form action={runMissing}>
           <button className="button secondary small-button" disabled={missingPending}>
-            {missingPending ? "Criando…" : "Criar modelos que faltam"}
+            {missingPending ? "Criando…" : "Criar os que faltam na conta da agência"}
           </button>
         </form>
         <form action={runDemo}>
@@ -30,5 +30,16 @@ export function TemplateButtons() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Re-submits the library and the system's lead templates to every connected client. */
+export function SyncClientsButton() {
+  const [state, run, pending] = useActionState(syncAllClients, idle);
+  return (
+    <form action={run} className="sync-clients">
+      <button className="linklike small" disabled={pending}>{pending ? "Enviando…" : "Reenviar o que falta aos clientes"}</button>
+      {state.status !== "idle" && <span className={state.status === "error" ? "error" : "small"}>{state.message}</span>}
+    </form>
   );
 }

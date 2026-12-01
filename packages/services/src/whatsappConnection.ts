@@ -4,6 +4,7 @@ import {
   decryptSecret,
   encryptSecret,
   exchangeSignupCode,
+  libraryTemplateDefinition,
   listWabaPhoneNumbers,
   registerPhoneNumber,
   requestSmbAppSync,
@@ -12,7 +13,7 @@ import {
   type GraphOptions,
   type TemplateSyncResult,
 } from "@post-lead/core";
-import { and, eq, isNotNull, ne, operations, type Database } from "@post-lead/db";
+import { and, eq, isNotNull, ne, operations, templateLibrary, type Database } from "@post-lead/db";
 
 export type ConnectionConfig = GraphOptions & {
   appId: string;
@@ -127,7 +128,15 @@ export async function connectWhatsApp(db: Database, config: ConnectionConfig, in
 
   let templates: TemplateSyncResult[] = [];
   try {
-    templates = await syncTemplates(createTemplateManager({ ...config, accessToken: token }), input.wabaId, ["lead"]);
+    // The system's lead templates plus the ones the agency wrote in the panel.
+    const [op] = await db.select({ agencyId: operations.agencyId }).from(operations).where(eq(operations.id, input.operationId));
+    const library = op ? await db.select().from(templateLibrary).where(eq(templateLibrary.agencyId, op.agencyId)) : [];
+    templates = await syncTemplates(
+      createTemplateManager({ ...config, accessToken: token }),
+      input.wabaId,
+      ["lead"],
+      library.map(libraryTemplateDefinition),
+    );
     const failed = templates.filter((t) => t.result === "failed");
     steps.push({ step: "templates", ok: failed.length === 0, detail: failed.map((t) => `${t.name}: ${t.error}`).join("; ") || undefined });
   } catch (error) {

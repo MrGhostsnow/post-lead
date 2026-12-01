@@ -343,3 +343,25 @@ export const sandboxMessages = pgTable(
   },
   (t) => [index("sandbox_messages_created_idx").on(t.createdAt)],
 );
+
+/**
+ * Message templates the agency writes in the panel for its clients' leads.
+ * Each one is submitted to every connected client's WhatsApp account (and to
+ * new ones when they connect); the client's settings pick which to send.
+ */
+export const templateLibrary = pgTable(
+  "template_library",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    agencyId: uuid("agency_id").notNull().references(() => agencies.id, { onDelete: "cascade" }),
+    /** Meta template name: lowercase letters, digits and underscores. */
+    name: text("name").notNull(),
+    category: text("category").$type<"MARKETING" | "UTILITY">().notNull(),
+    /** Body with at most {{1}}, which is always the lead's first name. */
+    body: text("body").notNull(),
+    example: text("example"),
+    buttons: jsonb("buttons").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("template_library_agency_name_idx").on(t.agencyId, t.name)],
+);

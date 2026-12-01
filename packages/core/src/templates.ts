@@ -227,10 +227,12 @@ export async function syncTemplates(
   manager: TemplateManager,
   wabaId: string,
   audiences: TemplateAudience[],
+  extra: TemplateDefinition[] = [],
 ): Promise<TemplateSyncResult[]> {
   const existing = await manager.list(wabaId);
   const results: TemplateSyncResult[] = [];
-  for (const definition of TEMPLATE_DEFINITIONS.filter((t) => audiences.includes(t.audience))) {
+  const wanted = [...TEMPLATE_DEFINITIONS.filter((t) => audiences.includes(t.audience)), ...extra];
+  for (const definition of wanted) {
     const found = existing.find((t) => t.name === definition.name && t.language === definition.language);
     if (found) {
       results.push({ name: definition.name, result: "exists", status: found.status });
@@ -259,5 +261,25 @@ export function demoTemplateDefinition(now: Date = new Date()): TemplateDefiniti
     language: "pt_BR",
     body: "Oi, {{1}}! Esta é uma mensagem de demonstração do Post Lead. Responda SAIR para não receber mais mensagens.",
     examples: ["Maria"],
+  };
+}
+
+/** A template the agency wrote in the panel, for its clients' leads. {{1}} is the lead's first name. */
+export function libraryTemplateDefinition(row: {
+  name: string;
+  category: "MARKETING" | "UTILITY";
+  body: string;
+  example: string | null;
+  buttons: string[];
+}): TemplateDefinition {
+  const usesName = /\{\{1\}\}/.test(row.body);
+  return {
+    name: row.name,
+    audience: "lead",
+    category: row.category,
+    language: "pt_BR",
+    body: row.body,
+    examples: usesName ? [row.example || "Maria"] : [],
+    ...(row.buttons.length ? { buttons: row.buttons } : {}),
   };
 }

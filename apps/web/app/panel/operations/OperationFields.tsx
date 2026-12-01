@@ -1,5 +1,15 @@
+import { FollowUpsField, type TemplateOption } from "./FollowUpsField";
+
 /** Fields shared by the new-client and edit-client forms. */
-export function OperationFields({ val, editing = false }: { val: (name: string) => string; editing?: boolean }) {
+export function OperationFields({
+  val,
+  editing = false,
+  templates,
+}: {
+  val: (name: string) => string;
+  editing?: boolean;
+  templates: TemplateOption[];
+}) {
   return (
     <>
       <fieldset>
@@ -60,15 +70,19 @@ export function OperationFields({ val, editing = false }: { val: (name: string) 
             <input name="staleDays" type="number" min={1} defaultValue={val("staleDays")} required />
           </label>
         </div>
+        <FollowUpsField initial={val("followUps")} options={templates} />
         <label className="field">
-          <span>Retornos para quem parou de responder</span>
-          <textarea name="followUps" defaultValue={val("followUps")} />
-          <small>Uma por linha: minutos depois da primeira resposta e o nome do modelo aprovado.</small>
-        </label>
-        <label className="field">
-          <span>Modelo de retomada da conversa parada</span>
-          <input name="reengagementTemplate" placeholder="Vazio: só pergunta ao vendedor se ganhou ou perdeu" defaultValue={val("reengagementTemplate")} />
-          <small>Depois de Y dias parado, o vendedor é avisado com um botão Cancelar; sem cancelamento em 2 horas, este modelo é enviado. No máximo duas vezes por lead.</small>
+          <span>Retomada da conversa parada</span>
+          <select name="reengagementTemplate" defaultValue={val("reengagementTemplate")}>
+            <option value="">Não enviar: só perguntar ao vendedor se ganhou ou perdeu</option>
+            {templates.map((t) => (
+              <option key={t.name} value={t.name}>{t.label}</option>
+            ))}
+            {val("reengagementTemplate") && !templates.some((t) => t.name === val("reengagementTemplate")) && (
+              <option value={val("reengagementTemplate")}>{val("reengagementTemplate")}</option>
+            )}
+          </select>
+          <small>Depois de Y dias parado, o vendedor é avisado com um botão Cancelar; sem cancelamento em 2 horas, esta mensagem vai para o lead. No máximo duas vezes por lead.</small>
         </label>
         <label className="field">
           <span>Mensagem fora do horário</span>

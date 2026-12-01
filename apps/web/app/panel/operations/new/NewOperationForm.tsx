@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { type TemplateOption } from "../FollowUpsField";
 import { OperationFields } from "../OperationFields";
 import { createOperation, type NewOperationState } from "./actions";
 
 export function NewOperationForm({
   agencies,
   defaults,
+  templates,
 }: {
   agencies: { id: string; name: string }[];
   defaults: Record<string, string>;
+  templates: TemplateOption[];
 }) {
   const [state, action, pending] = useActionState<NewOperationState, FormData>(createOperation, { status: "idle" });
 
@@ -25,7 +28,7 @@ export function NewOperationForm({
           Quando o número do cliente estiver conectado, cada nova conversa no WhatsApp dele vira lead e recebe a primeira
           resposta em segundos.
         </p>
-        <div><Link href={`/panel/operations/${state.operationId}`} className="button">Abrir o cliente</Link></div>
+        <div><Link href={`/panel/operations/${state.operationId}`} className="button primary">Abrir o cliente</Link></div>
       </div>
     );
   }
@@ -41,7 +44,7 @@ export function NewOperationForm({
         <input type="hidden" name="agencyId" value={agencies[0]?.id ?? ""} />
       )}
 
-      <OperationFields val={val} />
+      <OperationFields val={val} templates={templates} />
 
       {state.status === "error" && <p className="error">{state.message}</p>}
       <div><button type="submit" className="button primary" disabled={pending}>{pending ? "Salvando…" : "Cadastrar cliente"}</button></div>
