@@ -16,7 +16,16 @@ declare global {
   }
 }
 
-type SessionInfo = { waba_id?: string; phone_number_id?: string; current_step?: string; error_message?: string };
+/** v5 sends messaging_account_ids (the WhatsApp Business Account); older versions sent waba_id. */
+type SessionInfo = {
+  waba_id?: string;
+  messaging_account_ids?: string[];
+  phone_number_id?: string;
+  is_on_biz_app?: boolean;
+  current_step?: string;
+  error_message?: string;
+};
+const accountOf = (info: SessionInfo | null) => info?.messaging_account_ids?.[0] ?? info?.waba_id ?? "";
 
 const STEP_LABEL: Record<string, string> = {
   token: "Autorização da Meta",
@@ -69,17 +78,18 @@ export function ConnectWhatsApp(props: { operationId: string; appId: string; con
 
   async function finish(code: string) {
     // The session event can arrive just after the login callback.
-    for (let i = 0; i < 20 && !session.current?.waba_id; i++) await new Promise((r) => setTimeout(r, 250));
+    for (let i = 0; i < 20 && !accountOf(session.current); i++) await new Promise((r) => setTimeout(r, 250));
     const info = session.current ?? {};
     const result = await connectWhatsAppAction(props.operationId, {
       code,
-      wabaId: info.waba_id ?? "",
+      wabaId: accountOf(info),
       ...(info.phone_number_id ? { phoneNumberId: info.phone_number_id } : {}),
     });
     setState({ status: "done", result });
   }
 
-  function launch() {
+  /** businessApp: offer connecting a number that stays in the WhatsApp Business app (coexistence). */
+  function launch(businessApp: boolean) {
     if (!window.FB) {
       setState({ status: "cancelled", detail: "O SDK da Meta ainda não carregou. Tente de novo em alguns segundos." });
       return;
@@ -97,7 +107,10 @@ export function ConnectWhatsApp(props: { operationId: string; appId: string; con
         config_id: props.configId,
         response_type: "code",
         override_default_response_type: true,
-        extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
+        // Embedded Signup v5: WhatsApp Business app onboarding is on by default.
+        extras: businessApp
+          ? { version: "v5" }
+          : { version: "v5", features: [{ name: "whatsapp_business_app_onboarding", enabled: false }] },
       },
     );
   }
@@ -105,7 +118,7 @@ export function ConnectWhatsApp(props: { operationId: string; appId: string; con
   return (
     <div className="stack">
       <div>
-        <button className="button primary" onClick={launch} disabled={state.status === "working"}>
+        <button className="button primary" onClick={() => launch(true)} disabled={state.status === "working"}>
           {state.status === "working" ? "Conectando…" : props.connected ? "Reconectar WhatsApp" : "Conectar WhatsApp"}
         </button>
       </div>
@@ -113,6 +126,13 @@ export function ConnectWhatsApp(props: { operationId: string; appId: string; con
         Abre o cadastro da Meta. Se o número já usa o WhatsApp Business no celular, ele continua funcionando no app: o
         cliente confirma no próprio app, escaneando um QR code. Contatos e histórico só podem ser importados nas primeiras 24
         horas.
+      </p>
+      <p className="small">
+        Número sem WhatsApp no celular?{" "}
+        <button type="button" className="linklike" onClick={() => launch(false)} disabled={state.status === "working"}>
+          Conectar só pela API
+        </button>{" "}
+        (confirma por SMS; o número deixa de funcionar no app).
       </p>
       {state.status === "cancelled" && (
         <p className="error">Conexão não concluída{state.detail ? `: ${state.detail}` : "."}</p>
