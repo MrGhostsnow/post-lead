@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoRefresh } from "./AutoRefresh";
 import { agencyIdsFor, requireUser } from "@/lib/auth";
 import { operationsOverview } from "@/lib/panelData";
 
@@ -39,6 +40,7 @@ export default async function PanelHome() {
         <Link href="/panel/operations/new" className="button primary">Novo cliente</Link>
       </div>
 
+      <AutoRefresh />
       {lateTotal > 0 && (
         <p className="callout" role="status">
           <b>{lateTotal}</b> {lateTotal === 1 ? "lead está esperando" : "leads estão esperando"} resposta além do prazo.

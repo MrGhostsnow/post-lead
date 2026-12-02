@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoRefresh } from "../../AutoRefresh";
 import { notFound } from "next/navigation";
 import { readAssistantSettings } from "@post-lead/core";
 import { headers } from "next/headers";
@@ -50,6 +51,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
+      <AutoRefresh />
       <div className="strip">
         <div><b>{week.leadsReceived}</b><span>leads em 7 dias</span></div>
         <div><b>{pct(week.contactedWithinMinuteRate)}</b><span>respondidos em até 1 min</span></div>

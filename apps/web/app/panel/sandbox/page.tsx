@@ -3,7 +3,7 @@ import { agencyIdsFor, requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/server";
 import { formatDateTime, formatPhone } from "../ui";
 import { tapButton } from "./actions";
-import { AutoRefresh } from "./AutoRefresh";
+import { AutoRefresh } from "../AutoRefresh";
 import { SimulateForm, type NumberOption } from "./SimulateForm";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +73,7 @@ export default async function SandboxPage() {
 
   return (
     <main className="page">
-      <AutoRefresh />
+      <AutoRefresh everyMs={3000} />
       <div className="page-head">
         <div>
           <h1>Sandbox</h1>

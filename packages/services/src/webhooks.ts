@@ -308,8 +308,15 @@ async function handleLeadMessage(db: Database, event: InboundMessageEvent) {
 
 type OperationRow = typeof operations.$inferSelect;
 
+/**
+ * WhatsApp's own accounts (e.g. the welcome message a newly connected number
+ * gets). They are never leads.
+ */
+const WHATSAPP_SYSTEM_SENDERS = new Set(["16465894168"]);
+
 /** First message from a number with no lead. */
 async function handleNewNumber(db: Database, operation: OperationRow, event: InboundMessageEvent) {
+  if (WHATSAPP_SYSTEM_SENDERS.has(event.from.replace(/\D/g, ""))) return;
   const contact = await findContact(db, operation.id, event.from);
   const fromAd = event.referral?.sourceType === "ad" || Boolean(event.referral?.ctwaClid);
   const decision = classifyNewNumber({ fromAd, contact });
