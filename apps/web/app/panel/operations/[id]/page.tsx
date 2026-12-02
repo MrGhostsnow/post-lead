@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AutoRefresh } from "../../AutoRefresh";
+import { DeleteLead } from "./DeleteLead";
 import { notFound } from "next/navigation";
 import { readAssistantSettings } from "@post-lead/core";
 import { headers } from "next/headers";
@@ -104,7 +105,10 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
                         {lead.knownContact && <span className="meta">já era contato</span>}
                       </td>
                       <td>{lead.ownerName ?? <span className="small">–</span>}</td>
-                      <td className="small nowrap num">{formatDateTime(lead.receivedAt)}</td>
+                      <td className="small nowrap num">
+                        {formatDateTime(lead.receivedAt)}
+                        <span className="meta"><DeleteLead operationId={operation.id} leadId={lead.id} name={lead.contactName ?? "este lead"} /></span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

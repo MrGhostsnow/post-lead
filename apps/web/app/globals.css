@@ -331,3 +331,8 @@ legend + * { clear: both; }
 .followups .followup-amount { width: 72px; }
 .followups .followup-unit { flex: 0 0 auto; }
 .followup-preview { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+.row-action { opacity: 0; transition: opacity 140ms var(--ease); }
+tr:hover .row-action, .row-action:focus-visible { opacity: 1; }
+@media (hover: none) { .row-action { opacity: 1; } }
+.confirm-delete { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: baseline; white-space: normal; }
+.linklike.danger { color: var(--late); font-weight: 500; }
