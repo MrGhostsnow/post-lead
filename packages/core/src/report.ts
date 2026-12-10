@@ -1,3 +1,6 @@
+import type { BusinessHours } from "./cadence";
+import { businessMinutesBetween } from "./responseTimes";
+
 /**
  * Weekly metrics for one operation, computed from lead rows. Pure, so the
  * same numbers can feed the WhatsApp summary and the panel.
@@ -43,7 +46,8 @@ function median(values: number[]): number | null {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export function computeWeeklyReport(rows: ReportLead[]): WeeklyReport {
+/** `hours`: when given, response times count only business-hours minutes. */
+export function computeWeeklyReport(rows: ReportLead[], hours?: BusinessHours | null): WeeklyReport {
   const bySource = { form: 0, meta_lead_ads: 0, whatsapp: 0, whatsapp_ad: 0 };
   const stages = { new: 0, in_progress: 0, won: 0, lost: 0, no_reply: 0 };
   const campaigns = new Map<string, { leads: number; won: number }>();
@@ -75,7 +79,7 @@ export function computeWeeklyReport(rows: ReportLead[]): WeeklyReport {
     if (waitingSince) {
       replied += 1;
       if (lead.firstBusinessReplyAt && lead.firstBusinessReplyAt >= waitingSince) {
-        responseMinutes.push((lead.firstBusinessReplyAt.getTime() - waitingSince.getTime()) / 60_000);
+        responseMinutes.push(businessMinutesBetween(waitingSince, lead.firstBusinessReplyAt, hours));
       } else if (!lead.firstBusinessReplyAt) {
         repliedWithoutAnswer += 1;
       }

@@ -7,6 +7,7 @@
 import {
   createClaudeAssistant,
   createClaudeFaqExtractor,
+  createClaudeQualityReviewer,
   createTemplateManager,
   createWhatsAppClient,
   syncTemplates,
@@ -18,6 +19,7 @@ import {
   createTokenResolver,
   processPendingWebhooks,
   recoverStuckActions,
+  reviewQuietConversations,
   runDueActions,
 } from "@post-lead/services";
 
@@ -50,9 +52,12 @@ const anthropicKey = process.env.ANTHROPIC_API_KEY;
 const anthropicModel = process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5";
 const assistant = anthropicKey ? createClaudeAssistant({ apiKey: anthropicKey, model: anthropicModel }) : undefined;
 const faqExtractor = anthropicKey ? createClaudeFaqExtractor({ apiKey: anthropicKey, model: anthropicModel }) : undefined;
+const qualityReviewer = anthropicKey ? createClaudeQualityReviewer({ apiKey: anthropicKey, model: anthropicModel }) : undefined;
 
 const HOUR_MS = 60 * 60 * 1000;
 let lastReportCheck = 0;
+let lastQualityReview = 0;
+const QUALITY_EVERY_MS = 30 * 60 * 1000;
 
 let running = true;
 const stop = () => {
@@ -65,6 +70,11 @@ async function tick() {
   if (Date.now() - lastReportCheck > HOUR_MS) {
     await ensureWeeklyReportsScheduled(db);
     lastReportCheck = Date.now();
+  }
+  if (qualityReviewer && Date.now() - lastQualityReview > QUALITY_EVERY_MS) {
+    lastQualityReview = Date.now();
+    const reviewed = await reviewQuietConversations(db, qualityReviewer);
+    if (reviewed) console.log(`[quality] reviewed ${reviewed} conversation(s)`);
   }
 
   const webhooks = await processPendingWebhooks(db, { toolPhoneNumberId });

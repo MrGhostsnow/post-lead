@@ -184,6 +184,8 @@ export const leads = pgTable(
     /** When the assistant passed the lead to a person; the X-minute clock starts here. */
     handedOffAt: timestamp("handed_off_at", { withTimezone: true }),
     handoffSummary: text("handoff_summary"),
+    /** AI review of how the business handled the conversation (QualityReview in core). */
+    qualityReview: jsonb("quality_review").$type<Record<string, unknown>>(),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
     firstContactAt: timestamp("first_contact_at", { withTimezone: true }),
     firstLeadReplyAt: timestamp("first_lead_reply_at", { withTimezone: true }),

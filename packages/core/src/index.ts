@@ -13,3 +13,5 @@ export * from "./history";
 export * from "./templates";
 export * from "./secretBox";
 export * from "./whatsappOnboarding";
+export * from "./responseTimes";
+export * from "./qualityReview";

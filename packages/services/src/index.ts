@@ -6,3 +6,4 @@ export * from "./scheduling";
 export * from "./team";
 export * from "./sandbox";
 export * from "./whatsappConnection";
+export * from "./quality";

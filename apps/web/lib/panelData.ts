@@ -108,11 +108,13 @@ export async function operationPeople(operationId: string) {
 }
 
 export async function lastSevenDays(operationId: string) {
-  const rows = await getDb()
+  const db = getDb();
+  const [operation] = await db.select({ businessHours: operations.businessHours }).from(operations).where(eq(operations.id, operationId));
+  const rows = await db
     .select()
     .from(leads)
     .where(and(eq(leads.operationId, operationId), gte(leads.receivedAt, new Date(Date.now() - 7 * DAY_MS))));
-  return computeWeeklyReport(rows);
+  return computeWeeklyReport(rows, operation?.businessHours);
 }
 
 /** What activation brought in: history, known contacts, and numbers marked as not a lead. */

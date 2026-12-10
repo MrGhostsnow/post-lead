@@ -704,7 +704,7 @@ async function weeklyReport(ctx: ActionContext, action: Action) {
     .from(leads)
     .where(and(eq(leads.operationId, operation.id), gte(leads.receivedAt, periodStart), lt(leads.receivedAt, periodEnd)));
 
-  const report = computeWeeklyReport(rows);
+  const report = computeWeeklyReport(rows, operation.businessHours);
 
   await ctx.db.insert(events).values({
     operationId: operation.id,
