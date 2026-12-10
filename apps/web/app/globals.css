@@ -336,3 +336,17 @@ tr:hover .row-action, .row-action:focus-visible { opacity: 1; }
 @media (hover: none) { .row-action { opacity: 1; } }
 .confirm-delete { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: baseline; white-space: normal; }
 .linklike.danger { color: var(--late); font-weight: 500; }
+
+/* ── People rows (client form) ───────────────────────── */
+.people { display: grid; gap: 8px; }
+.people-head, .person { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 140px 64px; gap: 8px; align-items: start; }
+.people.is-solo .people-head, .people.is-solo .person { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.people-head span { font-size: 12.5px; color: var(--ink-3); }
+.person .linklike { padding-top: 10px; }
+.person-phone { display: grid; gap: 4px; }
+.person-phone .error { font-size: 12.5px; }
+input[aria-invalid="true"] { border-color: var(--late); }
+@media (max-width: 640px) {
+  .people-head { display: none; }
+  .person, .people.is-solo .person { grid-template-columns: 1fr 1fr; padding: 10px; background: var(--sunk); border-radius: var(--radius); }
+}

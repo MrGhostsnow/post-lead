@@ -1,4 +1,5 @@
 import { FollowUpsField, type TemplateOption } from "./FollowUpsField";
+import { TeamFields } from "./TeamFields";
 
 /** Fields shared by the new-client and edit-client forms. */
 export function OperationFields({
@@ -14,27 +15,11 @@ export function OperationFields({
     <>
       <fieldset>
         <legend>Cliente</legend>
-        <div className="row">
-          <label className="field">
-            <span>Nome</span>
-            <input name="name" required placeholder="Clínica Sorriso" defaultValue={val("name")} />
-          </label>
-          <label className="field">
-            <span>Quem atende</span>
-            <select name="mode" defaultValue={val("mode")}>
-              <option value="team">Equipe de vendedores</option>
-              <option value="solo">O próprio dono</option>
-            </select>
-          </label>
-        </div>
         <label className="field">
-          <span>Pessoas que recebem avisos</span>
-          <textarea name="people" required placeholder={"Bia; 77 99999-0001; vendedor\nCarlos; 77 99999-0002; gestor"} defaultValue={val("people")} />
-          <small>
-            Uma por linha: nome; WhatsApp; vendedor ou gestor.
-            {editing && " Quem sair da lista para de receber avisos, e os leads abertos dessa pessoa passam para o próximo do rodízio."}
-          </small>
+          <span>Nome</span>
+          <input name="name" required placeholder="Clínica Sorriso" defaultValue={val("name")} />
         </label>
+        <TeamFields initialMode={val("mode")} initialPeople={val("people")} editing={editing} />
       </fieldset>
 
       {editing ? (
