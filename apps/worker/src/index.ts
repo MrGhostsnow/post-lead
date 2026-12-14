@@ -20,6 +20,7 @@ import {
   processPendingWebhooks,
   recoverStuckActions,
   reviewQuietConversations,
+  runCampaigns,
   runDueActions,
 } from "@post-lead/services";
 
@@ -79,8 +80,9 @@ async function tick() {
 
   const webhooks = await processPendingWebhooks(db, { toolPhoneNumberId });
   const actions = await runDueActions({ db, whatsapp, toolPhoneNumberId, assistant, faqExtractor });
-  if (webhooks || actions) {
-    console.log(`[worker] webhooks=${webhooks} actions=${actions}`);
+  const campaignMessages = await runCampaigns({ db, whatsapp });
+  if (webhooks || actions || campaignMessages) {
+    console.log(`[worker] webhooks=${webhooks} actions=${actions} campaign=${campaignMessages}`);
   }
 }
 

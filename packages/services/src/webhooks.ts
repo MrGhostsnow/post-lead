@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   brazilPhoneVariants,
   classifyNewNumber,
+  isOptOutText,
   isWithinBusinessHours,
   nextOpening,
   parseSaleValue,
@@ -33,6 +34,7 @@ import {
   webhookEvents,
   type Database,
 } from "@post-lead/db";
+import { recordCampaignReply, recordCampaignStatus } from "./campaigns";
 import { createLead, findLeadByPhone } from "./leads";
 import { parseButtonPayload } from "./notifications";
 import { cancelPending, hasPending, schedule } from "./scheduling";
@@ -223,11 +225,15 @@ async function handleLeadMessage(db: Database, event: InboundMessageEvent) {
     .returning({ id: messages.id });
   if (inserted.length === 0) return; // Already handled.
 
+  // Tapped "leave the list" on a campaign: nothing else to do, nobody to notify.
+  const optOutText = isOptOutText(event.text);
+  if (await recordCampaignReply(db, lead, event, optOutText)) return;
+
   const cadence = operationCadence(operation);
   const leadId = lead.id;
 
   // The assistant is still talking to this lead: it answers, nobody is notified yet.
-  if (readAssistantState(lead.assistantState)?.status === "active" && event.text?.trim().toUpperCase() !== "SAIR") {
+  if (readAssistantState(lead.assistantState)?.status === "active" && !optOutText) {
     await db
       .update(leads)
       .set({
@@ -245,7 +251,7 @@ async function handleLeadMessage(db: Database, event: InboundMessageEvent) {
   }
 
   // Opt-out offered in the last follow-up: stop everything, never message again.
-  if (event.text?.trim().toUpperCase() === "SAIR") {
+  if (optOutText) {
     await db.transaction(async (tx) => {
       await tx
         .update(leads)
@@ -572,4 +578,5 @@ async function recordSaleValue(db: Database, event: InboundMessageEvent) {
 
 async function handleStatus(db: Database, event: StatusEvent) {
   await db.update(messages).set({ status: event.status }).where(eq(messages.waMessageId, event.waMessageId));
+  await recordCampaignStatus(db, event);
 }

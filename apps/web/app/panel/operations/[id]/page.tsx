@@ -48,6 +48,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
           <Link href={`/panel/operations/${operation.id}/assistant`} className="button secondary">
             IA de atendimento · {readAssistantSettings(operation.assistant)?.enabled ? "ligada" : "desligada"}
           </Link>
+          <Link href={`/panel/operations/${operation.id}/campaigns`} className="button secondary">Campanhas</Link>
           <Link href={`/panel/operations/${operation.id}/quality`} className="button secondary">Qualidade do atendimento</Link>
           <Link href={`/panel/operations/${operation.id}/edit`} className="button secondary">Editar cliente</Link>
         </div>

@@ -15,3 +15,4 @@ export * from "./secretBox";
 export * from "./whatsappOnboarding";
 export * from "./responseTimes";
 export * from "./qualityReview";
+export * from "./campaigns";

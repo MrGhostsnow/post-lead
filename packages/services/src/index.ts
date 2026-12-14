@@ -7,3 +7,4 @@ export * from "./team";
 export * from "./sandbox";
 export * from "./whatsappConnection";
 export * from "./quality";
+export * from "./campaigns";

@@ -186,6 +186,10 @@ export const leads = pgTable(
     handoffSummary: text("handoff_summary"),
     /** AI review of how the business handled the conversation (QualityReview in core). */
     qualityReview: jsonb("quality_review").$type<Record<string, unknown>>(),
+    /** Tapped "leave the list" on a campaign, or Meta reported marketing stopped (131050). */
+    campaignOptOutAt: timestamp("campaign_opt_out_at", { withTimezone: true }),
+    /** Last campaign message sent; limits how often a lead gets one. */
+    lastCampaignAt: timestamp("last_campaign_at", { withTimezone: true }),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
     firstContactAt: timestamp("first_contact_at", { withTimezone: true }),
     firstLeadReplyAt: timestamp("first_lead_reply_at", { withTimezone: true }),
@@ -366,4 +370,68 @@ export const templateLibrary = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("template_library_agency_name_idx").on(t.agencyId, t.name)],
+);
+
+export const campaignStatus = pgEnum("campaign_status", ["sending", "paused", "done", "cancelled"]);
+export const campaignRecipientStatus = pgEnum("campaign_recipient_status", [
+  "pending",
+  "sending",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+  "skipped",
+]);
+
+/** One approved marketing template sent to many leads of a client, paced by the worker. */
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    operationId: uuid("operation_id").notNull().references(() => operations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Meta template name, its text and quick-reply titles at creation (for the report). */
+    template: text("template").notNull(),
+    templateBody: text("template_body").notNull(),
+    buttons: jsonb("buttons").$type<string[]>().notNull().default([]),
+    languageCode: text("language_code").notNull().default("pt_BR"),
+    /** CampaignAudience in core. */
+    audience: jsonb("audience").$type<Record<string, unknown>>().notNull(),
+    /** Most campaign messages this client sends per 24 hours, across campaigns. */
+    dailyLimit: integer("daily_limit").notNull().default(250),
+    status: campaignStatus("status").notNull().default("sending"),
+    pausedReason: text("paused_reason"),
+    createdBy: text("created_by"),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("campaigns_operation_idx").on(t.operationId, t.createdAt), index("campaigns_status_idx").on(t.status)],
+);
+
+export const campaignRecipients = pgTable(
+  "campaign_recipients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+    operationId: uuid("operation_id").notNull().references(() => operations.id, { onDelete: "cascade" }),
+    leadId: uuid("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+    status: campaignRecipientStatus("status").notNull().default("pending"),
+    /** ExclusionReason in core, or "cancelled". */
+    skipReason: text("skip_reason"),
+    waMessageId: text("wa_message_id").unique(),
+    errorCode: integer("error_code"),
+    error: text("error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    optedOutAt: timestamp("opted_out_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("campaign_recipients_campaign_lead_idx").on(t.campaignId, t.leadId),
+    index("campaign_recipients_status_idx").on(t.campaignId, t.status),
+    index("campaign_recipients_lead_idx").on(t.leadId, t.sentAt),
+    index("campaign_recipients_operation_sent_idx").on(t.operationId, t.sentAt),
+  ],
 );

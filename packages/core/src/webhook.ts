@@ -51,6 +51,9 @@ export type StatusEvent = {
   recipient: string;
   status: string;
   timestamp: Date;
+  /** First error Meta reported on a failed message. */
+  errorCode: number | null;
+  errorTitle: string | null;
 };
 
 export type HistoryEvent = {
@@ -106,7 +109,13 @@ type RawValue = {
   contacts?: { wa_id?: string; profile?: { name?: string } }[];
   messages?: RawMessage[];
   message_echoes?: RawMessage[];
-  statuses?: { id?: string; status?: string; timestamp?: string; recipient_id?: string }[];
+  statuses?: {
+    id?: string;
+    status?: string;
+    timestamp?: string;
+    recipient_id?: string;
+    errors?: { code?: number; title?: string; message?: string }[];
+  }[];
   history?: RawHistoryChunk[];
   state_sync?: RawStateSync[];
 };
@@ -215,6 +224,8 @@ export function parseWhatsAppWebhook(payload: unknown): NormalizedEvent[] {
             recipient: status.recipient_id ?? "",
             status: status.status,
             timestamp: toDate(status.timestamp),
+            errorCode: status.errors?.[0]?.code ?? null,
+            errorTitle: status.errors?.[0]?.title ?? status.errors?.[0]?.message ?? null,
           });
         }
       }
