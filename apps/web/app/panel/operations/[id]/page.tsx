@@ -6,6 +6,7 @@ import { readAssistantSettings } from "@post-lead/core";
 import { headers } from "next/headers";
 import { requireOperation, requireUser } from "@/lib/auth";
 import { clientLinkToken } from "@/lib/clientLink";
+import { LastMessageCell } from "./LastMessageCell";
 import { activationSummary, lastSevenDays, operationLeads, operationPeople, weeklyReports } from "@/lib/panelData";
 import { formatDateTime, formatMoney, formatPhone, SOURCE_LABEL, STAGE_LABEL, TemperatureBadge } from "../../ui";
 import { ClientLinkControl } from "./Controls";
@@ -85,7 +86,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
             <div className="table-wrap">
               <table className="leads">
                 <thead>
-                  <tr><th>Lead</th><th>Situação</th><th>Etapa</th><th>Origem</th><th>Responsável</th><th>Chegou</th></tr>
+                  <tr><th>Lead</th><th>Situação</th><th>Etapa</th><th>Última mensagem</th><th>Origem</th><th>Responsável</th><th>Chegou</th></tr>
                 </thead>
                 <tbody>
                   {leads.map((lead) => (
@@ -100,6 +101,9 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
                       <td>
                         {STAGE_LABEL[lead.stage] ?? lead.stage}
                         {lead.saleValueCents ? <span className="meta num nowrap">{formatMoney(lead.saleValueCents)}</span> : null}
+                      </td>
+                      <td className="last-message">
+                        <LastMessageCell message={lead.lastMessage} />
                       </td>
                       <td>
                         {lead.source === "whatsapp" ? <span className="small">Direto no WhatsApp</span> : SOURCE_LABEL[lead.source] ?? lead.source}

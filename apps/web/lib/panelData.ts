@@ -54,7 +54,19 @@ export type LeadRow = {
   ownerName: string | null;
   receivedAt: Date;
   temperature: Temperature;
+  /** Newest message of the conversation, from either side. */
+  lastMessage: LastMessage | null;
 };
+
+export type LastMessage = {
+  sender: "lead" | "automation" | "business_app";
+  type: string;
+  /** Text, caption or audio transcript, cut short. */
+  text: string | null;
+  at: Date;
+};
+
+type RawLastMessage = { sender: LastMessage["sender"]; type: string; text: string | null; at: string };
 
 export async function operationLeads(operation: Operation, limit = 100): Promise<LeadRow[]> {
   const db = getDb();
@@ -75,17 +87,22 @@ export async function operationLeads(operation: Operation, limit = 100): Promise
       lastInboundAt: leads.lastInboundAt,
       lastBusinessReplyAt: leads.lastBusinessReplyAt,
       ownerName: people.name,
+      lastMessage: sql<RawLastMessage | null>`(
+        select json_build_object('sender', m.sender, 'type', m.type, 'text', left(coalesce(m.transcript, m.body), 140), 'at', m.sent_at)
+          from messages m where m.lead_id = ${leads.id}
+         order by m.sent_at desc limit 1)`,
     })
     .from(leads)
     .leftJoin(people, eq(people.id, leads.ownerPersonId))
     .where(eq(leads.operationId, operation.id))
-    .orderBy(desc(leads.receivedAt))
+    // Most recent conversation first, so a lead who just wrote is easy to find.
+    .orderBy(sql`coalesce((select max(m.sent_at) from messages m where m.lead_id = ${leads.id}), ${leads.receivedAt}) desc`)
     .limit(limit);
 
   const now = new Date();
   const order: Record<Temperature, number> = { late: 0, waiting: 1, ok: 2, closed: 3 };
   return rows
-    .map(({ assistantState, ...r }) => {
+    .map(({ assistantState, lastMessage, ...r }) => {
       const state = readAssistantState(assistantState);
       const assistantActive = state?.status === "active";
       return {
@@ -98,6 +115,7 @@ export async function operationLeads(operation: Operation, limit = 100): Promise
               ? "Vendedor assumiu da IA"
               : `IA passou: ${HANDOFF_LABEL[state.handoffReason ?? "complete"]}`,
         temperature: leadTemperature({ ...r, assistantActive }, now, operation.firstResponseMinutes),
+        lastMessage: lastMessage ? { ...lastMessage, at: new Date(lastMessage.at) } : null,
       };
     })
     .sort((a, b) => order[a.temperature] - order[b.temperature]);
