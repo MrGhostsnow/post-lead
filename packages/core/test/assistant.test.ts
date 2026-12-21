@@ -39,6 +39,12 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("trade_in: Troca");
     expect(prompt).toContain("Seu nome: Bia");
   });
+
+  it("tells the model to adapt suggested questions to the product", () => {
+    const prompt = buildSystemPrompt(settings);
+    expect(prompt).toContain("não um texto fixo");
+    expect(prompt.indexOf("trade_in: Troca")).toBeLessThan(prompt.indexOf("não um texto fixo"));
+  });
 });
 
 describe("guardReply", () => {

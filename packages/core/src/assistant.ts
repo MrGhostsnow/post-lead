@@ -174,6 +174,9 @@ export function buildSystemPrompt(
     FIXED_RULES.replaceAll("{{WHO}}", who(settings.teamLabel)),
     `Empresa: ${settings.companyName}.${settings.name ? ` Seu nome: ${settings.name}.` : ""}`,
     `Dados a coletar, nesta ordem:\n${fields || "- (nenhum: só entenda o que a pessoa procura)"}`,
+    fields
+      ? `As perguntas sugeridas são um ponto de partida, não um texto fixo. Adapte cada uma ao que a pessoa já disse: se der exemplos ou opções, use só os que combinam com o produto ou serviço que ela procura (sofá: sala, varanda; nunca cozinha). Se a pessoa já respondeu um dado, mesmo sem você perguntar, registre e não pergunte de novo. Se um dado claramente não se aplica ao que ela procura, registre "não se aplica" e siga.`
+      : "",
     settings.allowedInfo.trim() ? `Informações que você pode passar:\n${settings.allowedInfo.trim()}` : "",
     faq ? `Perguntas frequentes com respostas aprovadas:\n${faq}` : "",
     settings.extraInstructions.trim()
