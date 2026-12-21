@@ -237,6 +237,16 @@ function isPlaceholder(value: string) {
   return PLACEHOLDER.test(value.trim());
 }
 
+const LEADING_GREETING =
+  /^\s*(?:oi+|ol[aá]|opa|e a[ií]|bom dia|boa tarde|boa noite)(?:\s*,\s*[^\s!?.,]+)?(?:\s*,?\s*(?:tudo bem|tudo bom|td bem|como vai)\s*)?\s*[!?.,]+\s*/i;
+
+/** "Oi! Me conta…" → "Me conta…". Leaves the text alone when nothing would remain. */
+export function stripLeadingGreeting(text: string): string {
+  const rest = text.replace(LEADING_GREETING, "");
+  if (rest === text || !rest.trim()) return text;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /**
  * Applies one model turn to the conversation state. Code decides, in order:
  * a blocked reply, the second price question, a model handoff, all fields
@@ -261,7 +271,8 @@ export function applyModelTurn(
   };
 
   const opening = options.isFirstReply ? settings.openings[state.openingVariant]?.trim() : "";
-  const withOpening = (text: string) => (opening ? `${opening}\n\n${text}` : text);
+  // The opening already greets; the model often greets back anyway ("Oi! Me conta…").
+  const withOpening = (text: string) => (opening ? `${opening}\n\n${stripLeadingGreeting(text)}` : text);
   const handOver = (reason: HandoffReason, reply: string): AssistantDecision => ({
     state: { ...next, status: "handed_off", handoffReason: reason },
     reply,

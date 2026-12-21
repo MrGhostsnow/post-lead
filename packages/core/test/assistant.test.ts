@@ -13,6 +13,7 @@ import {
   historyBaseline,
   historyLeadTexts,
   PRICE_INSIST_REPLY,
+  stripLeadingGreeting,
   type AssistantSettings,
   type ModelTurn,
 } from "../src";
@@ -66,6 +67,17 @@ describe("applyModelTurn", () => {
     const d = applyModelTurn(s, turn({}), settings, { isFirstReply: true });
     expect(d.reply.startsWith(settings.openings[s.openingVariant])).toBe(true);
     expect(d.handoff).toBeNull();
+  });
+
+  it("drops the model's own greeting after the opening", () => {
+    const s = state();
+    const d = applyModelTurn(s, turn({ reply: "Oi! Me conta, o que você procura?" }), settings, { isFirstReply: true });
+    expect(d.reply).toBe(`${settings.openings[s.openingVariant]}\n\nMe conta, o que você procura?`);
+  });
+
+  it("keeps the model's greeting on later replies", () => {
+    const d = applyModelTurn(state(), turn({ reply: "Oi! Me conta mais." }), settings, { isFirstReply: false });
+    expect(d.reply).toBe("Oi! Me conta mais.");
   });
 
   it("hands over when every configured field is collected", () => {
@@ -208,4 +220,17 @@ describe("detectEscalation", () => {
       { from: "lead", text: "automático" },
     ])).toBe("SUV\nautomático");
   });
+});
+
+describe("stripLeadingGreeting", () => {
+  it.each([
+    ["Oi! Me conta, o que você procura?", "Me conta, o que você procura?"],
+    ["Olá, tudo bem? O que você procura?", "O que você procura?"],
+    ["Oi, Maria! Qual ambiente?", "Qual ambiente?"],
+    ["Boa tarde! qual o seu bairro?", "Qual o seu bairro?"],
+  ])("%s", (input, output) => expect(stripLeadingGreeting(input)).toBe(output));
+
+  it.each(["Olá!", "Oitenta reais é o frete.", "Opção A ou B?", "Me conta, o que você procura?"])("keeps %s", (input) =>
+    expect(stripLeadingGreeting(input)).toBe(input),
+  );
 });
