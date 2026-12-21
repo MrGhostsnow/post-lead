@@ -13,6 +13,7 @@
  */
 import { AssistantApiError } from "./claudeAssistant";
 import { timeLevel, type TimeLevel } from "./responseTimes";
+import { systemFor, toolChoiceFor } from "./claudeTools";
 
 export type ReviewTurn = {
   from: "lead" | "assistant" | "person";
@@ -502,11 +503,11 @@ export function createClaudeQualityReviewer(options: { apiKey: string; model: st
         headers: { "x-api-key": options.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: options.model,
-          max_tokens: 4000,
-          system: SYSTEM,
+          max_tokens: 12000,
+          system: systemFor(options.model, TOOL, SYSTEM),
           messages: [{ role: "user", content: `Contexto da empresa:\n${contextBlock(context)}\n\n${facts}\n\nConversa:\n${transcript}` }],
           tools: [{ name: TOOL, description: "Registra a avaliação do atendimento do vendedor.", input_schema: INPUT_SCHEMA }],
-          tool_choice: { type: "tool", name: TOOL },
+          tool_choice: toolChoiceFor(options.model, TOOL),
         }),
       });
       const json = (await response.json().catch(() => null)) as

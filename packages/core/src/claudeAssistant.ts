@@ -1,3 +1,4 @@
+import { systemFor, toolChoiceFor } from "./claudeTools";
 import { MODEL_HANDOFF_REASONS, type AssistantModel, type FaqExtractor, type ModelTurn } from "./assistant";
 
 export class AssistantApiError extends Error {
@@ -40,7 +41,7 @@ export function createClaudeAssistant(options: {
       const body = {
         model: options.model,
         max_tokens: 600,
-        system,
+        system: systemFor(options.model, TOOL, system),
         messages,
         tools: [
           {
@@ -58,7 +59,7 @@ export function createClaudeAssistant(options: {
             },
           },
         ],
-        tool_choice: { type: "tool", name: TOOL },
+        tool_choice: toolChoiceFor(options.model, TOOL),
       };
 
       const controller = new AbortController();
@@ -117,8 +118,11 @@ export function createClaudeFaqExtractor(options: { apiKey: string; model: strin
         body: JSON.stringify({
           model: options.model,
           max_tokens: 1200,
-          system:
+          system: systemFor(
+            options.model,
+            "listar_perguntas",
             "Você recebe mensagens que clientes mandaram a uma empresa pelo WhatsApp. Liste as perguntas mais comuns, de forma genérica, em português, sem nomes, telefones ou qualquer dado pessoal. No máximo 15, da mais comum para a menos comum.",
+          ),
           messages: [{ role: "user", content: texts.map((t) => `- ${t.replace(/\s+/g, " ")}`).join("\n") }],
           tools: [
             {
@@ -127,7 +131,7 @@ export function createClaudeFaqExtractor(options: { apiKey: string; model: strin
               input_schema: { type: "object", properties: { questions: { type: "array", items: { type: "string" } } }, required: ["questions"] },
             },
           ],
-          tool_choice: { type: "tool", name: "listar_perguntas" },
+          tool_choice: toolChoiceFor(options.model, "listar_perguntas"),
         }),
       });
       const json = (await response.json().catch(() => null)) as { content?: { type: string; input?: { questions?: unknown } }[]; error?: { message?: string } } | null;
