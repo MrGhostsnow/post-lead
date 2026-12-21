@@ -1,5 +1,5 @@
 import { agencies, createDb, eq, leads, messages, operations } from "@post-lead/db";
-import type { AiAssessment, MeasuredInput, QualityReviewer, ReviewTurn } from "@post-lead/core";
+import { TranscriptionError, type AiAssessment, type MeasuredInput, type QualityReviewer, type ReviewTurn } from "@post-lead/core";
 import { describe, expect, it } from "vitest";
 import { reviewQuietConversations, transcribePendingAudio } from "../src";
 
@@ -88,9 +88,21 @@ describe.skipIf(!url)("attendance reviews", () => {
       if (u === "https://files.example/a") return new Response(new Uint8Array([1]));
       return new Response("{}", { status: 404 });
     }) as typeof fetch;
+    // No credits at the provider: the audio stays queued and the run stops.
+    const broke = await transcribePendingAudio({
+      db,
+      transcriber: { transcribe: async () => { throw new TranscriptionError("You have no credits remaining.", 429); } },
+      tokenFor: async () => "tok",
+      apiVersion: "v25.0",
+      fetchImpl: fake,
+    }, now, 50);
+    expect(broke.providerError).toContain("no credits");
+    const [queued] = await db.select().from(messages).where(eq(messages.waMessageId, `wamid.q.${stamp}.2`));
+    expect(queued?.transcriptError).toMatch(/^\[retry\]/);
+
     let transcribed = 0;
     while (true) {
-      const n = await transcribePendingAudio({
+      const { transcribed: n } = await transcribePendingAudio({
         db,
         transcriber: { transcribe: async () => "Bom dia, Maria! É de casal ou solteiro?" },
         tokenFor: async (id) => (id === phoneNumberId ? "tok" : "other"),

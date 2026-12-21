@@ -69,6 +69,8 @@ let lastReportCheck = 0;
 let lastQualityReview = 0;
 let lastTranscription = 0;
 const TRANSCRIPTION_EVERY_MS = 60 * 1000;
+const TRANSCRIPTION_BACKOFF_MS = 15 * 60 * 1000;
+let transcriptionPausedUntil = 0;
 const QUALITY_EVERY_MS = 30 * 60 * 1000;
 
 let running = true;
@@ -89,10 +91,15 @@ async function tick() {
     if (reviewed) console.log(`[quality] reviewed ${reviewed} conversation(s)`);
   }
 
-  if (transcriber && !sandbox && Date.now() - lastTranscription > TRANSCRIPTION_EVERY_MS) {
+  if (transcriber && !sandbox && Date.now() > transcriptionPausedUntil && Date.now() - lastTranscription > TRANSCRIPTION_EVERY_MS) {
     lastTranscription = Date.now();
-    const transcribed = await transcribePendingAudio({ db, transcriber, tokenFor, apiVersion });
-    if (transcribed) console.log(`[transcription] transcribed ${transcribed} audio(s)`);
+    const run = await transcribePendingAudio({ db, transcriber, tokenFor, apiVersion });
+    if (run.transcribed) console.log(`[transcription] transcribed ${run.transcribed} audio(s)`);
+    if (run.providerError) {
+      // No credits, bad key or outage: keep the audio queued and try again later.
+      transcriptionPausedUntil = Date.now() + TRANSCRIPTION_BACKOFF_MS;
+      console.error(`[transcription] provider error, retrying in 15 min: ${run.providerError}`);
+    }
   }
 
   const webhooks = await processPendingWebhooks(db, { toolPhoneNumberId });

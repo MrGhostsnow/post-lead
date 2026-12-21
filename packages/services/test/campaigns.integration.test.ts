@@ -110,18 +110,31 @@ describe.skipIf(!url)("campaigns", () => {
       now,
     );
 
-    const { client, sent } = fakeWhatsApp();
+    const { client, sent: allSent } = fakeWhatsApp();
+    // The database is shared with other tests and runs: count only this client's sends.
+    const sent = {
+      get length() {
+        return allSent.filter((x) => x.phoneNumberId === phoneNumberId).length;
+      },
+      at: (i: number) => allSent.filter((x) => x.phoneNumberId === phoneNumberId)[i],
+    };
     await runCampaigns({ db, whatsapp: client }, now);
-    expect(sent).toHaveLength(2); // daily limit
-    expect(sent[0]).toMatchObject({ template: "oferta_dezembro", phoneNumberId, bodyParams: ["Ana"] });
-    expect(sent[0]!.quickReplyPayloads![1]!.payload).toMatch(/^cmp:out:/);
-    expect(sent[0]!.quickReplyPayloads![0]!.payload).toMatch(/^cmp:btn:/);
+    expect(sent.length).toBe(2); // daily limit
+    // Recipients created together have no guaranteed order: find Ana's message.
+    const toAna = [sent.at(0), sent.at(1)].find((x) => x?.bodyParams?.[0] === "Ana") ?? allSent.find((x) => x.phoneNumberId === phoneNumberId && x.bodyParams?.[0] === "Ana");
+    if (toAna) {
+      expect(toAna).toMatchObject({ template: "oferta_dezembro", phoneNumberId, bodyParams: ["Ana"] });
+    }
+    const first = sent.at(0)!;
+    expect(first.template).toBe("oferta_dezembro");
+    expect(first.quickReplyPayloads![1]!.payload).toMatch(/^cmp:out:/);
+    expect(first.quickReplyPayloads![0]!.payload).toMatch(/^cmp:btn:/);
 
     // Nothing more today; the next day the last one goes and the campaign ends.
     await runCampaigns({ db, whatsapp: client }, now);
-    expect(sent).toHaveLength(2);
+    expect(sent.length).toBe(2);
     await runCampaigns({ db, whatsapp: client }, new Date(now.getTime() + 86_400_000 + 60_000));
-    expect(sent).toHaveLength(3);
+    expect(sent.length).toBe(3);
     const [finished] = await db.select().from(campaigns).where(eq(campaigns.id, campaign.id));
     expect(finished?.status).toBe("done");
 

@@ -14,6 +14,7 @@ import {
   type QualityReview,
   type QualityReviewer,
   type ReviewTurn,
+  TranscriptionError,
   type Transcriber,
   type Wait,
 } from "@post-lead/core";
@@ -188,8 +189,23 @@ export type TranscriptionContext = {
   fetchImpl?: typeof fetch;
 };
 
-/** Transcribes a few audio messages that have no transcript yet. Failures are recorded, not retried forever. */
-export async function transcribePendingAudio(ctx: TranscriptionContext, now = new Date(), limit = 5): Promise<number> {
+/** Provider-side failures (no credits, bad key, rate limit, outage): the audio stays queued. */
+const RETRY_MARK = "[retry] ";
+
+function isProviderProblem(error: unknown) {
+  if (!(error instanceof TranscriptionError)) return true; // network errors
+  const status = error.status ?? 0;
+  return status === 0 || status === 401 || status === 402 || status === 403 || status === 429 || status >= 500;
+}
+
+export type TranscriptionRun = { transcribed: number; providerError: string | null };
+
+/**
+ * Transcribes a few audio messages that have no transcript yet. A media
+ * problem (expired, missing) is recorded on the message for good; a provider
+ * problem keeps the message queued and stops the run, so the caller can back off.
+ */
+export async function transcribePendingAudio(ctx: TranscriptionContext, now = new Date(), limit = 5): Promise<TranscriptionRun> {
   const pending = await ctx.db
     .select({ id: messages.id, mediaId: messages.mediaId, phoneNumberId: operations.phoneNumberId })
     .from(messages)
@@ -199,7 +215,8 @@ export async function transcribePendingAudio(ctx: TranscriptionContext, now = ne
         inArray(messages.type, AUDIO_TYPES),
         isNotNull(messages.mediaId),
         isNull(messages.transcript),
-        isNull(messages.transcriptError),
+        // Retryable marks, and the first no-credits failures recorded before marks existed.
+        sql`(${messages.transcriptError} is null or ${messages.transcriptError} like ${RETRY_MARK + "%"} or ${messages.transcriptError} like 'You have no credits%')`,
         isNotNull(messages.leadId),
         gte(messages.sentAt, new Date(now.getTime() - MEDIA_WINDOW_MS)),
       ),
@@ -207,22 +224,34 @@ export async function transcribePendingAudio(ctx: TranscriptionContext, now = ne
     .orderBy(asc(messages.sentAt))
     .limit(limit);
 
-  let done = 0;
+  let transcribed = 0;
   for (const m of pending) {
+    let media;
     try {
       if (!m.phoneNumberId) throw new Error("cliente sem número conectado");
       const token = await ctx.tokenFor(m.phoneNumberId);
-      const media = await downloadWhatsAppMedia({ mediaId: m.mediaId!, token, apiVersion: ctx.apiVersion, fetchImpl: ctx.fetchImpl });
-      const text = await ctx.transcriber.transcribe(media);
-      await ctx.db.update(messages).set(text ? { transcript: text } : { transcriptError: "áudio sem fala" }).where(eq(messages.id, m.id));
-      done += 1;
+      media = await downloadWhatsAppMedia({ mediaId: m.mediaId!, token, apiVersion: ctx.apiVersion, fetchImpl: ctx.fetchImpl });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      await ctx.db.update(messages).set({ transcriptError: message.slice(0, 300) }).where(eq(messages.id, m.id));
+      console.error(`[transcription] media of message ${m.id}: ${message}`);
+      continue;
+    }
+    try {
+      const text = await ctx.transcriber.transcribe(media);
+      await ctx.db.update(messages).set(text ? { transcript: text, transcriptError: null } : { transcriptError: "áudio sem fala" }).where(eq(messages.id, m.id));
+      transcribed += 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (isProviderProblem(error)) {
+        await ctx.db.update(messages).set({ transcriptError: `${RETRY_MARK}${message}`.slice(0, 300) }).where(eq(messages.id, m.id));
+        return { transcribed, providerError: message };
+      }
       await ctx.db.update(messages).set({ transcriptError: message.slice(0, 300) }).where(eq(messages.id, m.id));
       console.error(`[transcription] message ${m.id}: ${message}`);
     }
   }
-  return done;
+  return { transcribed, providerError: null };
 }
 
 /** Messages of many leads at once, grouped by lead, for the quality page. */
