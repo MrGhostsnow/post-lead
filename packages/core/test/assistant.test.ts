@@ -65,6 +65,18 @@ describe("guardReply", () => {
   });
 });
 
+describe("guardReply with the lead's words", () => {
+  it("lets a reply repeat the deadline the lead gave", () => {
+    expect(guardReply("Anotado, entrega em 5 dias! E como prefere pagar?", "Daqui 5 dias")).toBeNull();
+  });
+  it("still blocks a deadline the lead did not give", () => {
+    expect(guardReply("A entrega em 7 dias está garantida.", "Daqui 5 dias")).toBe("deadline");
+  });
+  it("lets a reply repeat the lead's budget", () => {
+    expect(guardReply("Beleza, até 2000 reais então. Qual ambiente?", "tenho uns 2000 reais")).toBeNull();
+  });
+});
+
 describe("applyModelTurn", () => {
   const state = () => newAssistantState("lead-1");
 

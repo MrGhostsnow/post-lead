@@ -132,8 +132,9 @@ export function closingReply(reason: HandoffReason, teamLabel: string): string {
     case "upset":
       return `Sinto muito por isso. Já passei sua mensagem para ${w}, que vai te responder por aqui o quanto antes.`;
     case "out_of_scope":
-    case "guard":
       return `Isso ${w} te responde certinho. Já passei sua conversa, ${pronoun} continua com você por aqui.`;
+    case "guard":
+      return `Anotado! Já passei tudo para ${w}, que continua com você por aqui em instantes.`;
     case "not_lead":
       return `Certo! Já passei sua mensagem para a equipe.`;
     default:
@@ -196,12 +197,33 @@ const PRICE = /(r\$\s*\d)|(\d[\d.,]*\s*(reais|mil\b|k\b))|(\bpor apenas\b)|(\b\d
 const STOCK = /\b(tem(os)? (em|no) estoque|pronta entrega|dispon[ií]vel (em|no) estoque|ainda temos|est[aá] dispon[ií]vel)\b/i;
 const DEADLINE = /\b(entreg(a|amos|o) em \d|prazo de \d|em at[eé] \d+\s*(dias|horas)|chega (amanh[aã]|hoje))\b/i;
 
-/** Returns why a reply breaks a fixed rule, or null when it is safe to send. */
-export function guardReply(text: string): "price" | "stock" | "deadline" | "empty" | null {
+/**
+ * True when every number in the matched words also appears in what the lead
+ * wrote: the reply is repeating the lead ("para daqui a 5 dias, anotado"),
+ * not promising anything.
+ */
+function echoesLead(match: string, leadText: string): boolean {
+  const numbers = match.match(/\d+/g);
+  if (!numbers || !leadText) return false;
+  const leadNumbers = new Set(leadText.match(/\d+/g) ?? []);
+  return numbers.every((n) => leadNumbers.has(n));
+}
+
+function breaks(rule: RegExp, text: string, leadText: string): boolean {
+  const global = new RegExp(rule.source, rule.flags.includes("g") ? rule.flags : `${rule.flags}g`);
+  return [...text.matchAll(global)].some((m) => !echoesLead(m[0], leadText));
+}
+
+/**
+ * Returns why a reply breaks a fixed rule, or null when it is safe to send.
+ * `leadText` = what the lead wrote since the assistant last spoke; numbers
+ * repeated from it are not promises.
+ */
+export function guardReply(text: string, leadText = ""): "price" | "stock" | "deadline" | "empty" | null {
   if (!text.trim()) return "empty";
-  if (PRICE.test(text)) return "price";
+  if (breaks(PRICE, text, leadText)) return "price";
   if (STOCK.test(text)) return "stock";
-  if (DEADLINE.test(text)) return "deadline";
+  if (breaks(DEADLINE, text, leadText)) return "deadline";
   return null;
 }
 
@@ -286,7 +308,7 @@ export function applyModelTurn(
   if (turn.handoff) return close(turn.handoff);
   const escalation = options.leadText ? detectEscalation(options.leadText) : null;
   if (escalation) return close(escalation);
-  if (guardReply(turn.reply)) return close("guard");
+  if (guardReply(turn.reply, options.leadText)) return close("guard");
   if (next.priceQuestions >= 2) return close("price_insist");
 
   const complete = settings.fields.length > 0 && settings.fields.every((f) => collected[f.key]);
