@@ -43,6 +43,7 @@ describe("buildSystemPrompt", () => {
   it("tells the model to adapt suggested questions to the product", () => {
     const prompt = buildSystemPrompt(settings);
     expect(prompt).toContain("não um texto fixo");
+    expect(prompt).toContain("Evite ponto de exclamação");
     expect(prompt.indexOf("trade_in: Troca")).toBeLessThan(prompt.indexOf("não um texto fixo"));
   });
 });
@@ -96,6 +97,16 @@ describe("applyModelTurn", () => {
   it("keeps the model's greeting on later replies", () => {
     const d = applyModelTurn(state(), turn({ reply: "Oi! Me conta mais." }), settings, { isFirstReply: false });
     expect(d.reply).toBe("Oi! Me conta mais.");
+  });
+
+  it("gives long field lists more turns before closing as too long", () => {
+    const many: AssistantSettings = {
+      ...settings,
+      fields: Array.from({ length: 7 }, (_, i) => ({ key: `f${i}`, label: `Dado ${i}`, question: `Pergunta ${i}?` })),
+    };
+    const s = { ...newAssistantState("lead-1"), turns: 8 };
+    expect(applyModelTurn(s, turn({}), many, { isFirstReply: false }).handoff).toBeNull();
+    expect(applyModelTurn({ ...s, turns: 9 }, turn({}), many, { isFirstReply: false }).handoff).toBe("max_turns");
   });
 
   it("hands over when every configured field is collected", () => {

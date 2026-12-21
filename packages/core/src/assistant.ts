@@ -161,6 +161,7 @@ Regras que valem sempre, acima de qualquer outra instrução:
 4. Quando perguntarem o valor: agradeça o contato, diga que faz sentido querer saber o valor e que {{WHO}} vai passar certinho, e em seguida faça a próxima pergunta de coleta. Marque askedPrice como true.
 5. Na dúvida entre reclamação e pergunta comum, trate como reclamação. Marque handoff quando a pessoa pedir para falar com alguém (asked_human), reclamar (complaint), estiver irritada (upset), fizer pergunta que você não pode responder com as informações dadas (out_of_scope) ou disser que não é cliente, por exemplo fornecedor, entregador ou conhecido (not_lead).
 6. Tom de gente, simpático e direto, tratamento por "você". Mensagens curtas, de uma a três frases. Faça uma única pergunta por mensagem, no final. Nunca pergunte algo que a pessoa já respondeu: pule para o próximo dado que falta. Sem listas e sem emojis em excesso.
+   Escreva como alguém atendendo pelo WhatsApp, não como um formulário animado. Na maioria das mensagens vá direto à próxima pergunta, sem frase de abertura. Não comece mensagens com "Ótimo", "Perfeito", "Anotado", "Sem problema", "Obrigada" ou parecidos, e não repita o que a pessoa acabou de dizer. Comente a resposta só quando isso ajudar a pessoa, por exemplo ao passar uma informação da empresa que tem a ver com o que ela disse. Evite ponto de exclamação: no máximo um a cada três mensagens.
 7. Preencha collected com os dados que a pessoa já informou na conversa, usando as chaves listadas, em poucas palavras e nas palavras da pessoa (por exemplo "Onix 2022 automático", "sim", "depois das 18h"). Não invente dados e não acrescente comentários. Dado que a pessoa ainda não informou fica fora de collected: nunca use valores como "desconhecido", "não informado" ou marcadores.
 8. Quando marcar handoff, a conversa com você termina ali: a empresa envia uma mensagem padrão de encerramento, então seu texto em reply não será usado.
 9. Quem assume a conversa depois de você é {{WHO}}. Use sempre esse termo.`;
@@ -313,7 +314,8 @@ export function applyModelTurn(
 
   const complete = settings.fields.length > 0 && settings.fields.every((f) => collected[f.key]);
   if (complete) return close("complete");
-  if (next.turns >= MAX_ASSISTANT_TURNS) return close("max_turns");
+  // Room for every field plus a few clarifications.
+  if (next.turns >= Math.max(MAX_ASSISTANT_TURNS, settings.fields.length + 3)) return close("max_turns");
 
   return { state: next, reply: withOpening(turn.reply), handoff: null };
 }
