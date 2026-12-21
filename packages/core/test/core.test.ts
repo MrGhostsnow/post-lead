@@ -86,6 +86,17 @@ describe("parseWhatsAppWebhook", () => {
       base("smb_message_echoes", { message_echoes: [{ from: "pn", to: "5577", id: "wamid.4", timestamp: "1700000000", type: "text", text: { body: "Olá" } }] }),
     );
     expect(echoes[0]).toMatchObject({ kind: "business_echo", to: "5577", text: "Olá" });
+
+    // Deleting or editing an earlier message from the app is not a reply.
+    const changes = parseWhatsAppWebhook(
+      base("smb_message_echoes", {
+        message_echoes: [
+          { from: "pn", to: "5577", id: "wamid.5", timestamp: 1700000100, type: "revoke", revoke: { original_message_id: "wamid.4" } },
+          { from: "pn", to: "5577", id: "wamid.6", timestamp: 1700000200, type: "edit", edit: { original_message_id: "wamid.4" } },
+        ],
+      }),
+    );
+    expect(changes).toEqual([]);
   });
 
   it("ignores payloads from other products", () => {

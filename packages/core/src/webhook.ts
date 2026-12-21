@@ -249,10 +249,12 @@ export function parseWhatsAppWebhook(payload: unknown): NormalizedEvent[] {
       }
 
       if (change.field === "smb_message_echoes") {
-        // Check the payload shape against Meta's coexistence docs before going live.
+        // Shape checked against Meta's smb_message_echoes reference (value.message_echoes[]).
         const echoes = value.message_echoes ?? value.messages ?? [];
         for (const message of echoes) {
           if (!message.id || !message.to) continue;
+          // Deleting or editing an earlier message is not a new reply.
+          if (message.type === "revoke" || message.type === "edit") continue;
           events.push({
             kind: "business_echo",
             phoneNumberId,
