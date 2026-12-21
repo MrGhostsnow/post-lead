@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { requireOperation, requireUser } from "@/lib/auth";
 import { clientLinkToken } from "@/lib/clientLink";
 import { LastMessageCell } from "./LastMessageCell";
+import { LeadSummary } from "./LeadSummary";
 import { activationSummary, lastSevenDays, operationLeads, operationPeople, weeklyReports } from "@/lib/panelData";
 import { formatDateTime, formatMoney, formatPhone, SOURCE_LABEL, STAGE_LABEL, TemperatureBadge } from "../../ui";
 import { ClientLinkControl } from "./Controls";
@@ -86,7 +87,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
             <div className="table-wrap">
               <table className="leads">
                 <thead>
-                  <tr><th>Lead</th><th>Situação</th><th>Etapa</th><th>Última mensagem</th><th>Origem</th><th>Responsável</th><th>Chegou</th></tr>
+                  <tr><th>Lead</th><th>Situação</th><th>Etapa</th><th>Última mensagem</th><th>Responsável</th></tr>
                 </thead>
                 <tbody>
                   {leads.map((lead) => (
@@ -94,8 +95,19 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
                       <td>
                         <span className="lead-name nowrap">{lead.contactName ?? "Sem nome"}</span>
                         <span className="meta num nowrap">{formatPhone(lead.contactPhone)}</span>
-                        {lead.assistantLabel && <span className="meta">{lead.assistantLabel}</span>}
-                        {lead.handoffSummary && <span className="meta" title={lead.handoffSummary}>{lead.handoffSummary.split(" · Motivo:")[0]}</span>}
+                        <span className="meta">
+                          {lead.source === "whatsapp" ? "Direto no WhatsApp" : SOURCE_LABEL[lead.source] ?? lead.source}
+                          {lead.campaign && ` · ${lead.campaign}`}
+                          {lead.knownContact && " · já era contato"}
+                        </span>
+                        <span className="meta num nowrap">chegou {formatDateTime(lead.receivedAt)}</span>
+                        {lead.handoffSummary ? (
+                          <span className="meta">
+                            <LeadSummary name={lead.contactName ?? formatPhone(lead.contactPhone)} label={lead.assistantLabel} summary={lead.handoffSummary} />
+                          </span>
+                        ) : (
+                          lead.assistantLabel && <span className="meta">{lead.assistantLabel}</span>
+                        )}
                       </td>
                       <td><TemperatureBadge value={lead.temperature} /></td>
                       <td>
@@ -106,13 +118,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
                         <LastMessageCell message={lead.lastMessage} />
                       </td>
                       <td>
-                        {lead.source === "whatsapp" ? <span className="small">Direto no WhatsApp</span> : SOURCE_LABEL[lead.source] ?? lead.source}
-                        {lead.campaign && <span className="meta">{lead.campaign}</span>}
-                        {lead.knownContact && <span className="meta">já era contato</span>}
-                      </td>
-                      <td>{lead.ownerName ?? <span className="small">–</span>}</td>
-                      <td className="small nowrap num">
-                        {formatDateTime(lead.receivedAt)}
+                        {lead.ownerName ?? <span className="small">–</span>}
                         <span className="meta"><DeleteLead operationId={operation.id} leadId={lead.id} name={lead.contactName ?? "este lead"} /></span>
                       </td>
                     </tr>
