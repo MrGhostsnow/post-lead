@@ -219,6 +219,7 @@ async function handleLeadMessage(db: Database, event: InboundMessageEvent) {
       sender: "lead",
       type: event.type,
       body: event.text,
+      mediaId: event.mediaId,
       sentAt: event.timestamp,
     })
     .onConflictDoNothing({ target: messages.waMessageId })
@@ -359,6 +360,7 @@ async function handleNewNumber(db: Database, operation: OperationRow, event: Inb
       sender: "lead",
       type: event.type,
       body: event.text,
+      mediaId: event.mediaId,
       sentAt: event.timestamp,
     })
     .onConflictDoNothing({ target: messages.waMessageId })
@@ -460,6 +462,7 @@ async function handleBusinessEcho(db: Database, event: BusinessEchoEvent) {
       sender: "business_app",
       type: event.type,
       body: event.text,
+      mediaId: event.mediaId,
       sentAt: event.timestamp,
     })
     .onConflictDoNothing({ target: messages.waMessageId })

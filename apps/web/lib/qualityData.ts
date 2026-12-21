@@ -1,10 +1,13 @@
 import "server-only";
 import {
+  CRITERIA,
+  POINTS,
   conversationWaits,
   distribution,
   readQualityReview,
   weeklyQuality,
   type BusinessHours,
+  type CriterionId,
   type QualityReview,
 } from "@post-lead/core";
 import { and, desc, eq, gte, leads, operations, people } from "@post-lead/db";
@@ -58,19 +61,30 @@ export async function operationQuality(operation: Operation, now = new Date()) {
     })
     .filter((r): r is ReviewedLead => r !== null);
 
-  // Leads with a conversation that can be reviewed now (business spoke, 3+ messages), not reviewed yet.
+  // Leads with a person's reply and 3+ messages, not reviewed in the current format yet.
   const reviewable = rows
     .filter(({ lead }) => !readQualityReview(lead.qualityReview))
     .filter(({ lead }) => {
       const m = byLead.get(lead.id) ?? [];
-      return m.length >= 3 && m.some((x) => x.sender !== "lead");
+      return m.length >= 3 && m.some((x) => x.sender === "business_app");
     })
     .slice(0, 10)
     .map(({ lead, ownerName }) => ({ id: lead.id, name: lead.contactName ?? "Sem nome", ownerName, receivedAt: lead.receivedAt }));
 
   const recentReviews = reviewed.filter((r) => r.receivedAt >= recentFrom);
-  const avg = (pick: (r: QualityReview) => number) =>
-    recentReviews.length ? Math.round((recentReviews.reduce((s, r) => s + pick(r.review), 0) / recentReviews.length) * 10) / 10 : null;
+  const scores = recentReviews.map((r) => r.review.score);
+
+  /** Per criterion: average points where it applied, and how often it was excellent. */
+  const criteria = CRITERIA.map((id: CriterionId) => {
+    const applied = recentReviews.map((r) => r.review.criteria[id].level).filter((l) => l !== "na");
+    const points = applied.map((l) => POINTS[l as Exclude<typeof l, "na">]);
+    return {
+      id,
+      applied: applied.length,
+      average: points.length ? Math.round((points.reduce((a, b) => a + b, 0) / points.length) * 10) / 10 : null,
+      excellent: applied.filter((l) => l === "excellent").length,
+    };
+  });
 
   return {
     hours,
@@ -79,11 +93,10 @@ export async function operationQuality(operation: Operation, now = new Date()) {
     weeks: weeklyQuality(qualityLeads, hours, timeZone, now, WEEKS),
     reviews: {
       count: recentReviews.length,
-      score: avg((r) => r.score),
-      cordiality: avg((r) => r.criteria.cordiality),
-      answeredQuestions: avg((r) => r.criteria.answeredQuestions),
-      movedToSale: avg((r) => r.criteria.movedToSale),
-      improvements: recentReviews.flatMap((r) => r.review.improvements.map((text) => ({ text, lead: r.name }))).slice(0, 8),
+      score: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
+      criteria,
+      improvements: recentReviews.flatMap((r) => r.review.improvements.map((p) => ({ ...p, lead: r.name }))).slice(0, 8),
+      untranscribedAudio: recentReviews.filter((r) => r.review.untranscribedAudio).length,
     },
     reviewed: reviewed.slice(0, 30),
     reviewable,

@@ -16,3 +16,4 @@ export * from "./whatsappOnboarding";
 export * from "./responseTimes";
 export * from "./qualityReview";
 export * from "./campaigns";
+export * from "./transcription";

@@ -110,20 +110,39 @@ export function conversationWaits(
   return waits;
 }
 
-/** Answered within 5 min, within 1 h, later; open for over an hour counts as unanswered. */
+/**
+ * Christian's bands, in business minutes. First reply of a conversation:
+ * good up to 30, moderate up to 50, bad up to 75, terrible after. Later
+ * replies get 20% more room: 36 / 60 / 90.
+ */
+export const TIME_BANDS = { first: [30, 50, 75], later: [36, 60, 90] } as const;
+
+export type TimeLevel = "good" | "moderate" | "bad" | "terrible";
+
+export function timeLevel(minutes: number, first: boolean): TimeLevel {
+  const [good, moderate, bad] = first ? TIME_BANDS.first : TIME_BANDS.later;
+  if (minutes <= good) return "good";
+  if (minutes <= moderate) return "moderate";
+  if (minutes <= bad) return "bad";
+  return "terrible";
+}
+
+/**
+ * Waits by band. An answered wait falls in its band; a wait still open past
+ * the terrible line counts as unanswered (shorter open waits are not counted yet).
+ */
 export type Distribution = {
   answered: number;
-  within5: number;
-  within60: number;
-  later: number;
+  good: number;
+  moderate: number;
+  bad: number;
+  terrible: number;
   unanswered: number;
   /** Median of answered waits, in business minutes. */
   medianMinutes: number | null;
 };
 
-export const UNANSWERED_AFTER_MINUTES = 60;
-
-function median(values: number[]): number | null {
+export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
@@ -131,16 +150,14 @@ function median(values: number[]): number | null {
 }
 
 export function distribution(waits: Wait[]): Distribution {
-  const out: Distribution = { answered: 0, within5: 0, within60: 0, later: 0, unanswered: 0, medianMinutes: null };
+  const out: Distribution = { answered: 0, good: 0, moderate: 0, bad: 0, terrible: 0, unanswered: 0, medianMinutes: null };
   const answered: number[] = [];
   for (const w of waits) {
     if (w.end) {
       out.answered += 1;
       answered.push(w.minutes);
-      if (w.minutes <= 5) out.within5 += 1;
-      else if (w.minutes <= 60) out.within60 += 1;
-      else out.later += 1;
-    } else if (w.minutes > UNANSWERED_AFTER_MINUTES) {
+      out[timeLevel(w.minutes, w.first)] += 1;
+    } else if (timeLevel(w.minutes, w.first) === "terrible") {
       out.unanswered += 1;
     }
   }
@@ -153,7 +170,14 @@ export function distribution(waits: Wait[]): Distribution {
 export function distributionShares(d: Distribution) {
   const total = d.answered + d.unanswered;
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
-  return { total, within5: pct(d.within5), within60: pct(d.within60), later: pct(d.later), unanswered: pct(d.unanswered) };
+  return {
+    total,
+    good: pct(d.good),
+    moderate: pct(d.moderate),
+    bad: pct(d.bad),
+    terrible: pct(d.terrible),
+    unanswered: pct(d.unanswered),
+  };
 }
 
 export type QualityLead = {

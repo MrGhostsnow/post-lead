@@ -222,7 +222,7 @@ async function runCampaign(ctx: CampaignContext, campaign: Campaign, now: Date, 
           payload: campaignButtonPayload(index === exitIndex ? "out" : "btn", id),
         })),
       });
-      const sentAt = new Date();
+      const sentAt = now;
       await db.update(campaignRecipients).set({ status: "sent", waMessageId, sentAt }).where(eq(campaignRecipients.id, id));
       await db.insert(messages).values({
         operationId: operation.id,

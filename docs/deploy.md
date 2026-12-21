@@ -41,6 +41,9 @@ Do them in this order: the worker creates the tables, and the panel needs them.
    | `TOOL_PHONE_NUMBER_ID` | Phone number id that sends notices to sellers |
    | `ANTHROPIC_API_KEY` | Claude API key (optional: without it, the fixed reply is used) |
    | `ANTHROPIC_MODEL` | `claude-haiku-5-5` |
+   | `ANTHROPIC_REVIEW_MODEL` | `claude-sonnet-5-5` (attendance review; optional) |
+   | `TRANSCRIPTION_API_KEY` | OpenAI API key for audio transcription (optional) |
+   | `TRANSCRIPTION_MODEL` | `gpt-4o-mini-transcribe` (optional) |
 
 3. **Settings > Deploy**: one replica only (two workers would compete for the
    same jobs), restart policy "On failure".
@@ -62,6 +65,7 @@ Do them in this order: the worker creates the tables, and the panel needs them.
    | `META_APP_SECRET` | App Dashboard > App settings > Basic |
    | `META_WEBHOOK_VERIFY_TOKEN` | Any random string, repeated in the Meta webhook setup |
    | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Same as Railway, for "Testar conversa" |
+   | `ANTHROPIC_REVIEW_MODEL` | Same as Railway, for "Avaliar agora" (optional) |
 
    Never set `DEV_AUTH_USER_ID` here.
 3. Optional: a subdomain such as `app.snowtechsoftwares.com.br` (Vercel shows

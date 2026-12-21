@@ -1,3 +1,5 @@
+// Subpath: this file renders inside client forms; the package root pulls in node:crypto.
+import { CRITERION_LABEL, OPTIONAL_CRITERIA } from "@post-lead/core/qualityReview";
 import { FollowUpsField, type TemplateOption } from "./FollowUpsField";
 import { TeamFields } from "./TeamFields";
 
@@ -78,6 +80,45 @@ export function OperationFields({
           <label className="field"><span>Seg a sex, fecha</span><input name="weekdayEnd" type="time" defaultValue={val("weekdayEnd")} /></label>
           <label className="field"><span>Sábado, abre</span><input name="saturdayStart" type="time" defaultValue={val("saturdayStart")} /></label>
           <label className="field"><span>Sábado, fecha</span><input name="saturdayEnd" type="time" defaultValue={val("saturdayEnd")} /></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Avaliação do atendimento</legend>
+        <p className="small">
+          A IA lê as conversas da equipe e avalia o atendimento. Estas informações ajudam a avaliar certo: por exemplo, se o vendedor
+          passou todas as formas de pagamento ou citou a campanha do momento.
+        </p>
+        <label className="field">
+          <span>O que vende</span>
+          <textarea name="reviewProducts" rows={2} placeholder="Móveis planejados e colchões" defaultValue={val("reviewProducts")} />
+        </label>
+        <label className="field">
+          <span>Formas de pagamento e crediário</span>
+          <textarea name="reviewPayment" rows={2} placeholder="À vista no Pix com 5% de desconto, cartão em até 10x, crediário próprio" defaultValue={val("reviewPayment")} />
+        </label>
+        <label className="field">
+          <span>Entrega e montagem</span>
+          <textarea name="reviewDelivery" rows={2} placeholder="Entrega grátis na cidade, montagem inclusa" defaultValue={val("reviewDelivery")} />
+        </label>
+        <label className="field">
+          <span>Campanhas ativas</span>
+          <textarea name="reviewCampaigns" rows={2} placeholder="Oferta de fim de ano até 31/12" defaultValue={val("reviewCampaigns")} />
+          <small>A saudação ideal cita a campanha do momento. Deixe vazio quando não houver.</small>
+        </label>
+        <label className="field">
+          <span>Tom de voz</span>
+          <input name="reviewTone" placeholder="Próximo e simpático, tratando por você" defaultValue={val("reviewTone")} />
+        </label>
+        <div className="field">
+          <span>Critérios avaliados</span>
+          <div className="checks">
+            {OPTIONAL_CRITERIA.map((id) => (
+              <label key={id}>
+                <input type="checkbox" name={`reviewOn_${id}`} defaultChecked={val(`reviewOn_${id}`) === "on"} /> {CRITERION_LABEL[id]}
+              </label>
+            ))}
+          </div>
+          <small>Desligue o que não faz sentido para este negócio, como “cidade do cliente” numa loja só online. Saudação, sondagem, tempo de resposta e escrita valem sempre.</small>
         </div>
       </fieldset>
     </>

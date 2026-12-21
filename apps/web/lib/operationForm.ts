@@ -1,5 +1,5 @@
 import "server-only";
-import { normalizeBrazilPhone } from "@post-lead/core";
+import { normalizeBrazilPhone, OPTIONAL_CRITERIA, readReviewSettings } from "@post-lead/core";
 import type { BusinessHoursSettings, CadenceSettings, operations, people } from "@post-lead/db";
 import type { TeamMember } from "@post-lead/services";
 import { z } from "zod";
@@ -20,6 +20,7 @@ export const DEFAULT_VALUES: FormValues = {
   weekdayEnd: "18:00",
   saturdayStart: "",
   saturdayEnd: "",
+  ...Object.fromEntries(OPTIONAL_CRITERIA.map((id) => [`reviewOn_${id}`, "on"])),
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -40,6 +41,11 @@ const Form = z.object({
   saturdayStart: z.string(),
   saturdayEnd: z.string(),
   people: z.string(),
+  reviewProducts: z.string().trim().max(1000, "O que vende: até 1000 caracteres."),
+  reviewPayment: z.string().trim().max(1000, "Formas de pagamento: até 1000 caracteres."),
+  reviewDelivery: z.string().trim().max(1000, "Entrega e montagem: até 1000 caracteres."),
+  reviewCampaigns: z.string().trim().max(1000, "Campanhas: até 1000 caracteres."),
+  reviewTone: z.string().trim().max(500, "Tom de voz: até 500 caracteres."),
 });
 
 function parseFollowUps(text: string) {
@@ -71,6 +77,8 @@ export type OperationSettings = {
   staleDays: number;
   cadence: CadenceSettings;
   businessHours: BusinessHoursSettings;
+  /** Context the attendance review reads, and criteria turned off. */
+  reviewSettings: Record<string, unknown>;
 };
 
 export type ParsedForm = { ok: true; settings: OperationSettings; team: TeamMember[] } | { ok: false; message: string };
@@ -127,6 +135,14 @@ export function parseOperationForm(formData: FormData, previous?: CadenceSetting
           ...(hasSaturday ? { sat: [data.saturdayStart, data.saturdayEnd] as [string, string] } : {}),
         },
       },
+      reviewSettings: {
+        products: data.reviewProducts,
+        payment: data.reviewPayment,
+        delivery: data.reviewDelivery,
+        campaigns: data.reviewCampaigns,
+        tone: data.reviewTone,
+        disabled: OPTIONAL_CRITERIA.filter((id) => formData.get(`reviewOn_${id}`) !== "on"),
+      },
     },
   };
 }
@@ -141,6 +157,7 @@ export function operationFormValues(
     return m ? `${m[1]} ${m[2]}-${m[3]}` : phone;
   };
   const days = operation.businessHours?.days ?? {};
+  const review = readReviewSettings(operation.reviewSettings);
   const weekday = days.mon ?? ["08:00", "18:00"];
   return {
     name: operation.name,
@@ -160,6 +177,12 @@ export function operationFormValues(
       .filter((p) => p.active)
       .map((p) => `${p.name}; ${local(p.whatsappNumber)}; ${p.role === "manager" ? "gestor" : "vendedor"}`)
       .join("\n"),
+    reviewProducts: review.products,
+    reviewPayment: review.payment,
+    reviewDelivery: review.delivery,
+    reviewCampaigns: review.campaigns,
+    reviewTone: review.tone,
+    ...Object.fromEntries(OPTIONAL_CRITERIA.filter((id) => !review.disabled.includes(id)).map((id) => [`reviewOn_${id}`, "on"])),
   };
 }
 

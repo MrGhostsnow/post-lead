@@ -4,6 +4,7 @@ import {
   conversationWaits,
   distribution,
   distributionShares,
+  timeLevel,
   weekStartOf,
   weeklyQuality,
   type BusinessHours,
@@ -84,12 +85,18 @@ describe("conversationWaits", () => {
 });
 
 describe("distribution", () => {
-  it("buckets answered waits and counts long open ones as unanswered", () => {
+  it("uses Christian's bands: 30/50/75 min for the first reply, 36/60/90 for later ones", () => {
     const at = sp("2026-12-07T09:00");
-    const w = (minutes: number, answered = true) => ({ start: at, end: answered ? at : null, minutes, first: true });
-    const d = distribution([w(2), w(4), w(30), w(200), w(90, false), w(20, false)]);
-    expect(d).toMatchObject({ answered: 4, within5: 2, within60: 1, later: 1, unanswered: 1, medianMinutes: 17 });
-    expect(distributionShares(d)).toEqual({ total: 5, within5: 40, within60: 20, later: 20, unanswered: 20 });
+    const w = (minutes: number, first: boolean, answered = true) => ({ start: at, end: answered ? at : null, minutes, first });
+    const d = distribution([w(10, true), w(30, true), w(40, true), w(60, true), w(80, true), w(70, false), w(100, true, false), w(20, true, false)]);
+    // 70 min on a later reply is "bad" (60–90), not "terrible".
+    expect(d).toMatchObject({ answered: 6, good: 2, moderate: 1, bad: 2, terrible: 1, unanswered: 1, medianMinutes: 50 });
+    expect(distributionShares(d)).toEqual({ total: 7, good: 29, moderate: 14, bad: 29, terrible: 14, unanswered: 14 });
+  });
+
+  it("puts the band edges in the better band", () => {
+    expect([30, 50, 75, 76].map((m) => timeLevel(m, true))).toEqual(["good", "moderate", "bad", "terrible"]);
+    expect([36, 60, 90, 91].map((m) => timeLevel(m, false))).toEqual(["good", "moderate", "bad", "terrible"]);
   });
 });
 
@@ -115,7 +122,7 @@ describe("weeklyQuality", () => {
     );
     expect(weeks.map((w) => w.leads)).toEqual([0, 2, 1]);
     expect(weeks[1]).toMatchObject({ avgScore: 7, reviewed: 2 });
-    expect(weeks[1]!.first).toMatchObject({ within5: 1, within60: 1 });
+    expect(weeks[1]!.first).toMatchObject({ good: 1, moderate: 1 });
     expect(weeks[2]!.first.medianMinutes).toBe(2);
   });
 });

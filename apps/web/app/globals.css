@@ -432,3 +432,16 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .button.danger { background: var(--late); color: #fbfaf7; border-color: var(--late); }
 .button.danger:hover { filter: brightness(0.94); }
 .cancel-confirm { align-items: center; }
+
+/* ── Attendance review (Christian's criteria) ───────── */
+.criteria-table td, .criteria-table th { vertical-align: top; }
+.criteria-table tr.is-na { opacity: 0.6; }
+.criteria-cell { display: inline-grid; grid-template-columns: 120px 36px; gap: 10px; align-items: center; }
+.quote-inline { display: block; color: var(--ink-3); font-style: italic; margin-top: 2px; }
+.rewrite { display: block; margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--sunk); font-size: 13.5px; }
+.review-more summary { cursor: pointer; }
+.review-more[open] summary { margin-bottom: 12px; }
+.review-detail h4 { margin: 0 0 6px; font-size: 14px; }
+.review-cols ol { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+.fix-list { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; }
+.tip { margin: 0; padding: 10px 14px; background: rgba(44, 90, 75, 0.07); border-radius: var(--radius); font-size: 14px; }

@@ -8,6 +8,7 @@ import {
   createClaudeAssistant,
   createClaudeFaqExtractor,
   createClaudeQualityReviewer,
+  createOpenAiTranscriber,
   createTemplateManager,
   createWhatsAppClient,
   syncTemplates,
@@ -22,6 +23,7 @@ import {
   reviewQuietConversations,
   runCampaigns,
   runDueActions,
+  transcribePendingAudio,
 } from "@post-lead/services";
 
 function required(name: string): string {
@@ -36,15 +38,11 @@ const db = createDb();
 const sandbox = process.env.WHATSAPP_SANDBOX === "true";
 // Clients connected through Embedded Signup send with their own token (encrypted
 // in the database); the tool's number and older clients use META_ACCESS_TOKEN.
-const whatsapp = sandbox
-  ? createSandboxWhatsApp(db)
-  : createWhatsAppClient({
-      accessToken: createTokenResolver(db, {
-        fallbackToken: required("META_ACCESS_TOKEN"),
-        encryptionKey: process.env.TOKEN_ENCRYPTION_KEY,
-      }),
-      apiVersion,
-    });
+const tokenFor = createTokenResolver(db, {
+  fallbackToken: required("META_ACCESS_TOKEN"),
+  encryptionKey: process.env.TOKEN_ENCRYPTION_KEY,
+});
+const whatsapp = sandbox ? createSandboxWhatsApp(db) : createWhatsAppClient({ accessToken: tokenFor, apiVersion });
 const toolPhoneNumberId = required("TOOL_PHONE_NUMBER_ID");
 const pollIntervalMs = Number(process.env.WORKER_POLL_INTERVAL_MS ?? 2000);
 
@@ -53,11 +51,24 @@ const anthropicKey = process.env.ANTHROPIC_API_KEY;
 const anthropicModel = process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5";
 const assistant = anthropicKey ? createClaudeAssistant({ apiKey: anthropicKey, model: anthropicModel }) : undefined;
 const faqExtractor = anthropicKey ? createClaudeFaqExtractor({ apiKey: anthropicKey, model: anthropicModel }) : undefined;
-const qualityReviewer = anthropicKey ? createClaudeQualityReviewer({ apiKey: anthropicKey, model: anthropicModel }) : undefined;
+// The attendance review reads long conversations against 12 criteria: a stronger model than the assistant's.
+const reviewModel = process.env.ANTHROPIC_REVIEW_MODEL ?? "claude-sonnet-5-5";
+const qualityReviewer = anthropicKey ? createClaudeQualityReviewer({ apiKey: anthropicKey, model: reviewModel }) : undefined;
+// Optional: without a key, audio shows as "not transcribed" in reviews.
+const transcriptionKey = process.env.TRANSCRIPTION_API_KEY;
+const transcriber = transcriptionKey
+  ? createOpenAiTranscriber({
+      apiKey: transcriptionKey,
+      baseUrl: process.env.TRANSCRIPTION_BASE_URL,
+      model: process.env.TRANSCRIPTION_MODEL,
+    })
+  : undefined;
 
 const HOUR_MS = 60 * 60 * 1000;
 let lastReportCheck = 0;
 let lastQualityReview = 0;
+let lastTranscription = 0;
+const TRANSCRIPTION_EVERY_MS = 60 * 1000;
 const QUALITY_EVERY_MS = 30 * 60 * 1000;
 
 let running = true;
@@ -74,8 +85,14 @@ async function tick() {
   }
   if (qualityReviewer && Date.now() - lastQualityReview > QUALITY_EVERY_MS) {
     lastQualityReview = Date.now();
-    const reviewed = await reviewQuietConversations(db, qualityReviewer);
+    const reviewed = await reviewQuietConversations(db, qualityReviewer, new Date(), { waitForTranscripts: Boolean(transcriber) });
     if (reviewed) console.log(`[quality] reviewed ${reviewed} conversation(s)`);
+  }
+
+  if (transcriber && !sandbox && Date.now() - lastTranscription > TRANSCRIPTION_EVERY_MS) {
+    lastTranscription = Date.now();
+    const transcribed = await transcribePendingAudio({ db, transcriber, tokenFor, apiVersion });
+    if (transcribed) console.log(`[transcription] transcribed ${transcribed} audio(s)`);
   }
 
   const webhooks = await processPendingWebhooks(db, { toolPhoneNumberId });

@@ -1,11 +1,15 @@
 import { distributionShares, type Distribution, type QualityWeek } from "@post-lead/core";
 
-/** Ordinal buckets: one green ramp from fast (dark) to slow (light); "no answer" is the alert color. */
+/**
+ * Christian's bands, ordinal: green ramp from good (dark) to bad (light), then
+ * the alert hue for terrible and for no answer at all.
+ */
 const BUCKETS = [
-  { key: "within5", label: "Até 5 min", color: "#2c5a4b" },
-  { key: "within60", label: "5 min a 1 h", color: "#6f9a85" },
-  { key: "later", label: "Mais de 1 h", color: "#b9cfc2" },
-  { key: "unanswered", label: "Sem resposta", color: "#a8412a" },
+  { key: "good", label: "Bom", color: "#2c5a4b", light: false },
+  { key: "moderate", label: "Moderado", color: "#6f9a85", light: false },
+  { key: "bad", label: "Ruim", color: "#b9cfc2", light: true },
+  { key: "terrible", label: "Horrível", color: "#d08a73", light: true },
+  { key: "unanswered", label: "Sem resposta", color: "#a8412a", light: false },
 ] as const;
 
 export function DistributionLegend() {
@@ -34,7 +38,7 @@ export { fmtMinutes };
 /** One stacked bar: share of waits in each bucket, labeled with its percent. */
 export function DistributionBar({ title, hint, d }: { title: string; hint: string; d: Distribution }) {
   const s = distributionShares(d);
-  const counts = { within5: d.within5, within60: d.within60, later: d.later, unanswered: d.unanswered };
+  const counts = { good: d.good, moderate: d.moderate, bad: d.bad, terrible: d.terrible, unanswered: d.unanswered };
   return (
     <div className="dist">
       <div className="dist-head">
@@ -49,7 +53,7 @@ export function DistributionBar({ title, hint, d }: { title: string; hint: strin
         <div className="dist-bar" role="img" aria-label={BUCKETS.map((b) => `${b.label}: ${s[b.key]}%`).join(", ")}>
           {BUCKETS.filter((b) => counts[b.key] > 0).map((b) => (
             <div key={b.key} className="dist-seg" style={{ flexGrow: counts[b.key], background: b.color }} title={`${b.label}: ${s[b.key]}% (${counts[b.key]})`}>
-              {s[b.key] >= 8 && <span className={b.key === "later" ? "on-light" : ""}>{s[b.key]}%</span>}
+              {s[b.key] >= 8 && <span className={b.light ? "on-light" : ""}>{s[b.key]}%</span>}
             </div>
           ))}
         </div>

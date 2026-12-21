@@ -29,6 +29,8 @@ export type InboundMessageEvent = {
   timestamp: Date;
   type: string;
   text: string | null;
+  /** WhatsApp media id of an image, video, audio, document or sticker. */
+  mediaId: string | null;
   /** Id of a tapped quick-reply or interactive button, when there is one. */
   buttonPayload: string | null;
   referral: AdReferral | null;
@@ -42,6 +44,7 @@ export type BusinessEchoEvent = {
   timestamp: Date;
   type: string;
   text: string | null;
+  mediaId: string | null;
 };
 
 export type StatusEvent = {
@@ -72,6 +75,8 @@ export type ContactSyncEvent = {
 
 export type NormalizedEvent = InboundMessageEvent | BusinessEchoEvent | StatusEvent | HistoryEvent | ContactSyncEvent;
 
+type RawMedia = { id?: string; caption?: string; mime_type?: string };
+
 type RawMessage = {
   from?: string;
   to?: string;
@@ -79,6 +84,12 @@ type RawMessage = {
   timestamp?: string;
   type?: string;
   text?: { body?: string };
+  image?: RawMedia;
+  video?: RawMedia;
+  audio?: RawMedia;
+  voice?: RawMedia;
+  document?: RawMedia;
+  sticker?: RawMedia;
   button?: { payload?: string; text?: string };
   interactive?: {
     button_reply?: { id?: string; title?: string };
@@ -131,11 +142,16 @@ const toDate = (unixSeconds: string | undefined) =>
 function textOf(message: RawMessage): string | null {
   return (
     message.text?.body ??
+    mediaOf(message)?.caption ??
     message.button?.text ??
     message.interactive?.button_reply?.title ??
     message.interactive?.list_reply?.title ??
     null
   );
+}
+
+function mediaOf(message: RawMessage): RawMedia | undefined {
+  return message.image ?? message.video ?? message.audio ?? message.voice ?? message.document ?? message.sticker;
 }
 
 function buttonPayloadOf(message: RawMessage): string | null {
@@ -211,6 +227,7 @@ export function parseWhatsAppWebhook(payload: unknown): NormalizedEvent[] {
             timestamp: toDate(message.timestamp),
             type: message.type ?? "unknown",
             text: textOf(message),
+            mediaId: mediaOf(message)?.id ?? null,
             buttonPayload: buttonPayloadOf(message),
             referral: referralOf(message),
           });
@@ -263,6 +280,7 @@ export function parseWhatsAppWebhook(payload: unknown): NormalizedEvent[] {
             timestamp: toDate(message.timestamp),
             type: message.type ?? "unknown",
             text: textOf(message),
+            mediaId: mediaOf(message)?.id ?? null,
           });
         }
       }

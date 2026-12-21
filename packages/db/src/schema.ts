@@ -114,6 +114,11 @@ export const operations = pgTable("operations", {
   accessTokenEncrypted: text("access_token_encrypted"),
   /** Number shared with the WhatsApp Business app (coexistence). */
   coexistence: boolean("coexistence").notNull().default(false),
+  /**
+   * Attendance review settings: company context the AI reads (products,
+   * payment, delivery, campaigns, tone) and criteria turned off for this client.
+   */
+  reviewSettings: jsonb("review_settings").$type<Record<string, unknown>>(),
   whatsappConnectedAt: timestamp("whatsapp_connected_at", { withTimezone: true }),
   /** History and contacts can be requested once, within 24 hours of connecting. */
   historySyncRequestedAt: timestamp("history_sync_requested_at", { withTimezone: true }),
@@ -218,6 +223,12 @@ export const messages = pgTable(
     sender: messageSender("sender").notNull(),
     type: text("type").notNull(),
     body: text("body"),
+    /** WhatsApp media id (image, video, audio, document); downloadable for about 30 days. */
+    mediaId: text("media_id"),
+    /** Audio transcript, filled by the worker. */
+    transcript: text("transcript"),
+    /** Why the audio could not be transcribed (no key, download failed…). */
+    transcriptError: text("transcript_error"),
     status: text("status"),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
