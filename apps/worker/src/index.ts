@@ -11,9 +11,10 @@ import {
   createOpenAiTranscriber,
   createTemplateManager,
   createWhatsAppClient,
+  decryptSecret,
   syncTemplates,
 } from "@post-lead/core";
-import { createDb } from "@post-lead/db";
+import { createDb, eq, operations } from "@post-lead/db";
 import {
   ensureWeeklyReportsScheduled,
   createSandboxWhatsApp,
@@ -113,10 +114,20 @@ async function tick() {
 /**
  * Creates the templates the tool's account is missing (team notices, plus the
  * lead messages for single-number testing). Safe to run on every start.
+ * When the tool's number was connected as a client (Embedded Signup), its own
+ * account and token are used; otherwise TOOL_WABA_ID with META_ACCESS_TOKEN.
  */
 async function syncToolTemplates() {
-  const wabaId = process.env.TOOL_WABA_ID;
-  const accessToken = process.env.META_ACCESS_TOKEN;
+  let wabaId = process.env.TOOL_WABA_ID;
+  let accessToken = process.env.META_ACCESS_TOKEN;
+  const [connected] = await db
+    .select({ wabaId: operations.wabaId, sealed: operations.accessTokenEncrypted })
+    .from(operations)
+    .where(eq(operations.phoneNumberId, toolPhoneNumberId));
+  if (connected?.wabaId && connected.sealed && process.env.TOKEN_ENCRYPTION_KEY) {
+    wabaId = connected.wabaId;
+    accessToken = decryptSecret(connected.sealed, process.env.TOKEN_ENCRYPTION_KEY);
+  }
   if (!wabaId || !accessToken) return;
   try {
     const results = await syncTemplates(createTemplateManager({ accessToken, apiVersion }), wabaId, ["team", "lead"]);
