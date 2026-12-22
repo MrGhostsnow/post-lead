@@ -31,12 +31,12 @@ function pageName(path: string): string {
   if (/\/quality/.test(path)) return "Qualidade do atendimento de um cliente";
   if (/\/campaigns\/new/.test(path)) return "Nova campanha";
   if (/\/campaigns/.test(path)) return "Campanhas de um cliente";
-  if (/\/edit/.test(path)) return "Editar cliente";
+  if (/\/edit/.test(path)) return "Configurar (editar cliente)";
   if (/\/operations\/new/.test(path)) return "Novo cliente";
   if (/\/operations\//.test(path)) return "página de um cliente";
   if (/\/templates/.test(path)) return "Modelos";
   if (/\/sandbox/.test(path)) return "Sandbox";
-  return "Clientes (lista)";
+  return "Visão geral (todos os clientes)";
 }
 
 export async function askHelp(input: { turns: HelpTurn[]; path: string }): Promise<HelpAnswer> {

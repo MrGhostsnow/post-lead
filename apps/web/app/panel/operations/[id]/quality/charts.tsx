@@ -5,11 +5,11 @@ import { distributionShares, type Distribution, type QualityWeek } from "@post-l
  * the alert hue for terrible and for no answer at all.
  */
 const BUCKETS = [
-  { key: "good", label: "Bom", color: "#2c5a4b", light: false },
-  { key: "moderate", label: "Moderado", color: "#6f9a85", light: false },
-  { key: "bad", label: "Ruim", color: "#b9cfc2", light: true },
-  { key: "terrible", label: "Horrível", color: "#d08a73", light: true },
-  { key: "unanswered", label: "Sem resposta", color: "#a8412a", light: false },
+  { key: "good", label: "Bom", color: "#1e6b55", light: false },
+  { key: "moderate", label: "Moderado", color: "#5f9a83", light: false },
+  { key: "bad", label: "Ruim", color: "#b8d4c7", light: true },
+  { key: "terrible", label: "Horrível", color: "#e3a08a", light: true },
+  { key: "unanswered", label: "Sem resposta", color: "#c0351d", light: false },
 ] as const;
 
 export function DistributionLegend() {

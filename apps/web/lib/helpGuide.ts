@@ -8,12 +8,18 @@ export const HELP_GUIDE = `
 
 O Post Lead recebe os leads que chegam pelo WhatsApp dos clientes da agência, mede o tempo de resposta da equipe, faz o pré-atendimento com IA, avalia a qualidade do atendimento e envia campanhas. O painel é usado pela equipe da agência.
 
-## Menu do topo
-- Clientes: lista de clientes da agência, com leads em 7 dias. Botão "Novo cliente".
-- Modelos: modelos de mensagem do WhatsApp (os da agência e os do sistema).
-- Sandbox: simula mensagens recebidas para testar sem um WhatsApp real.
-- Botão de lua/sol: alterna entre modo escuro e claro. A escolha fica salva neste navegador.
+## Barra lateral (à esquerda)
+- "Visão geral": a tela inicial, com a saúde de todos os clientes.
+- Lista de clientes: cada um mostra quantos leads estão atrasados (número vermelho) ou aguardando resposta (número amarelo), ou "sem WhatsApp" se ainda não conectou. "+ Novo cliente" cadastra outro.
+- "Modelos de mensagem": modelos do WhatsApp (os da agência e os do sistema).
+- "Sandbox": simula mensagens recebidas para testar sem um WhatsApp real.
+- No pé da barra: o e-mail de quem está logado, o botão de lua/sol que alterna entre modo escuro e claro (fica salvo neste navegador) e "Sair".
 - Botão "Ajuda" (canto inferior direito): este assistente.
+- No celular, a barra lateral vira uma barra no topo.
+
+## Visão geral (tela inicial)
+- Um cartão por cliente, com os que precisam de atenção primeiro: atrasados, depois aguardando, depois sem WhatsApp.
+- Cada cartão mostra leads em 7 dias, o tempo de resposta da equipe (mediana), quantos estão em aberto e uma barra com atrasados, aguardando e em dia. Clique para abrir o cliente.
 
 ## Cadastrar um cliente (Clientes → Novo cliente)
 - Nome: como o cliente aparece no painel.
@@ -26,9 +32,9 @@ O Post Lead recebe os leads que chegam pelo WhatsApp dos clientes da agência, m
   - Retornos para quem parou de responder: "depois de N minutos/horas/dias, enviar Retorno padrão 1, 2 ou Retomada padrão". Contados a partir da primeira resposta; param se o lead responder ou alguém da equipe falar com ele.
   - Mensagem fora do horário e horários de seg a sex e sábado.
 - Avaliação do atendimento: o que vende, formas de pagamento e crediário, entrega e montagem, campanhas ativas, tom de voz e quais critérios avaliar. Desligue o que não faz sentido (ex.: "cidade do cliente" numa loja só online). Saudação, sondagem, tempo de resposta e escrita valem sempre.
-- Para mudar depois: página do cliente → "Editar cliente".
+- Para mudar depois: página do cliente → "Configurar".
 
-## Conectar o WhatsApp do cliente (página do cliente)
+## Conectar o WhatsApp do cliente (página do cliente, em "Cliente e conta")
 - Botão "Conectar WhatsApp": abre o cadastro da Meta.
 - Quem deve fazer: o próprio cliente, logado no Facebook dele, escolhendo o portfólio empresarial da empresa dele. O número fica em nome do cliente; a agência entra como parceira. Não use o Facebook da agência para conectar clientes: o número ficaria no portfólio errado e há limite de portfólios por conta.
 - Se o número já usa o app WhatsApp Business no celular: escolha conectar o app existente e escaneie o QR code no app. O número continua funcionando no app (coexistência). Contatos e histórico de até 180 dias só podem ser importados nas primeiras 24 horas.
@@ -39,15 +45,18 @@ O Post Lead recebe os leads que chegam pelo WhatsApp dos clientes da agência, m
 - A Meta cobra as mensagens iniciadas pela empresa (modelos) no cartão do portfólio do cliente. A agência pode cadastrar o cartão dela no portfólio do cliente, se for ela quem paga.
 
 ## Página do cliente
+- No topo: botões "IA de atendimento", "Campanhas", "Qualidade do atendimento" e "Configurar" (edita o cadastro).
 - Números da semana: leads em 7 dias, % respondidos em até 1 minuto, tempo de resposta da equipe (mediana), quantos ficaram sem resposta, atrasados agora, vendas.
-- Tabela de leads:
-  - Situação: Em dia, Aguardando resposta, Atrasado, Encerrado.
-  - Etapa: Novo, Em atendimento, Ganho, Perdido, Sem retorno.
-  - Última mensagem: quem escreveu (Lead, Equipe ou Automática), quando, e o começo do texto. Áudios aparecem com a transcrição.
-  - "Ver resumo da IA": abre os dados que a IA coletou e o motivo de ter passado o lead.
-  - Excluir: apaga o lead e o histórico dele (pede confirmação).
+- Fila de leads, à esquerda:
+  - "Precisam de resposta agora": leads esperando a equipe, quem espera há mais tempo primeiro, com o tempo de espera em números grandes. Vermelho = além do prazo; amarelo = ainda dentro do prazo.
+  - "Com a IA agora": leads que a IA ainda está atendendo.
+  - "Em atendimento": leads em andamento sem resposta pendente.
+  - "Encerrados": os últimos ganhos, perdidos ou sem retorno.
+  - Situação: Em dia, Aguardando resposta, Atrasado, Encerrado. Etapa: Novo, Em atendimento, Ganho, Perdido, Sem retorno.
+- Clique num lead para abri-lo no painel da direita: situação e tempo de espera, telefone, origem, quando chegou, responsável, o que a IA coletou e as últimas mensagens (áudios aparecem com a transcrição). "Abrir conversa no WhatsApp" abre o número do lead no WhatsApp; a resposta deve sair pelo app WhatsApp Business do cliente. "Excluir" apaga o lead e o histórico dele (pede confirmação).
 - Etapas Ganho e Perdido: registradas pelos botões "Ganhou" e "Perdeu" que o vendedor recebe nos avisos pelo WhatsApp.
 - "Não é lead": botão no aviso de lead novo. Tira o contato da contagem.
+- Mais abaixo, em "Cliente e conta": o WhatsApp do cliente (número, conexão, "Conectar WhatsApp"/"Reconectar WhatsApp"), quem recebe os avisos, o link de acompanhamento, o antes e depois e os relatórios semanais.
 - Link de acompanhamento: o dono abre quando quiser para ver leads e números, só leitura e sem login. "Trocar o link" invalida o anterior.
 - Antes e depois: compara o atendimento antes da ferramenta (pelo histórico importado) com o de agora.
 - Relatório semanal: vai para o dono ou gestor toda segunda às 8h.
@@ -91,9 +100,9 @@ O Post Lead recebe os leads que chegam pelo WhatsApp dos clientes da agência, m
 - Saem de um número de avisos da agência (não do número do cliente): lead novo, lead respondeu, lembrete de atraso, alerta ao gestor, conversa parada, pedido de resultado (Ganhou/Perdeu) e relatório semanal.
 
 ## Problemas comuns
-- Lead não aparece: confira se a página do cliente mostra "WhatsApp conectado" e todas as verificações marcadas; o app Business precisa ter sido aberto nos últimos 13 dias.
+- Lead não aparece: confira se a página do cliente mostra "WhatsApp conectado" e, em "Cliente e conta", todas as verificações marcadas; o app Business precisa ter sido aberto nos últimos 13 dias.
 - Áudio sem transcrição: a transcrição roda a cada minuto; se continuar sem texto, avise o administrador.
 - IA respondeu algo estranho: use "Testar conversa", ajuste perguntas, informações ou instruções extras e salve uma nova versão.
-- Aviso não chegou para o dono ou vendedor: confira o WhatsApp cadastrado em "Pessoas que recebem avisos" (Editar cliente).
+- Aviso não chegou para o dono ou vendedor: confira o WhatsApp cadastrado em "Pessoas que recebem avisos" (Configurar).
 - "Seu acesso ainda não foi liberado": o e-mail não faz parte de nenhuma agência; peça a quem administra o Post Lead.
 `.trim();

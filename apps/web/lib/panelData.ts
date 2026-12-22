@@ -1,6 +1,6 @@
 import "server-only";
 import { computeWeeklyReport, HANDOFF_LABEL, historyBaseline, leadTemperature, readAssistantState, type Temperature } from "@post-lead/core";
-import { and, assistantVersions, contacts, desc, eq, events, gte, historyMessages, inArray, isNotNull, leads, operations, people, sql } from "@post-lead/db";
+import { and, assistantVersions, contacts, desc, eq, events, gte, historyMessages, inArray, isNotNull, leads, messages, operations, people, sql } from "@post-lead/db";
 import { getDb } from "./server";
 
 type Operation = typeof operations.$inferSelect;
@@ -54,6 +54,10 @@ export type LeadRow = {
   ownerName: string | null;
   receivedAt: Date;
   temperature: Temperature;
+  /** The assistant is still talking to this lead. */
+  assistantActive: boolean;
+  /** Since when the business owes an answer; null when nothing is owed. */
+  waitingSince: Date | null;
   /** Newest message of the conversation, from either side. */
   lastMessage: LastMessage | null;
 };
@@ -105,8 +109,12 @@ export async function operationLeads(operation: Operation, limit = 100): Promise
     .map(({ assistantState, lastMessage, ...r }) => {
       const state = readAssistantState(assistantState);
       const assistantActive = state?.status === "active";
+      const temperature = leadTemperature({ ...r, assistantActive }, now, operation.firstResponseMinutes);
+      const owed = temperature === "late" || temperature === "waiting";
       return {
         ...r,
+        assistantActive,
+        waitingSince: owed && r.lastInboundAt ? new Date(Math.max(r.lastInboundAt.getTime(), r.handedOffAt?.getTime() ?? 0)) : null,
         assistantLabel: !state
           ? null
           : assistantActive
@@ -114,11 +122,25 @@ export async function operationLeads(operation: Operation, limit = 100): Promise
             : state.status === "stopped"
               ? "Vendedor assumiu da IA"
               : `IA passou: ${HANDOFF_LABEL[state.handoffReason ?? "complete"]}`,
-        temperature: leadTemperature({ ...r, assistantActive }, now, operation.firstResponseMinutes),
+        temperature,
         lastMessage: lastMessage ? { ...lastMessage, at: new Date(lastMessage.at) } : null,
       };
     })
     .sort((a, b) => order[a.temperature] - order[b.temperature]);
+}
+
+export type ConversationMessage = { id: string; sender: LastMessage["sender"]; type: string; text: string | null; at: Date };
+
+/** The newest messages of one lead, oldest first, for the side panel. */
+export async function leadConversation(operationId: string, leadId: string, limit = 8): Promise<ConversationMessage[]> {
+  const rows = await getDb()
+    .select({ id: messages.id, sender: messages.sender, type: messages.type, body: messages.body, transcript: messages.transcript, at: messages.sentAt })
+    .from(messages)
+    .innerJoin(leads, eq(leads.id, messages.leadId))
+    .where(and(eq(messages.leadId, leadId), eq(leads.operationId, operationId)))
+    .orderBy(desc(messages.sentAt))
+    .limit(limit);
+  return rows.reverse().map(({ body, transcript, ...m }) => ({ ...m, text: (transcript ?? body)?.slice(0, 600) ?? null }));
 }
 
 export async function operationPeople(operationId: string) {
