@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireUser } from "@/lib/auth";
 import { NavLink } from "./NavLink";
+import { ThemeToggle } from "../ThemeToggle";
+import { HelpChat } from "./help/HelpChat";
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
@@ -21,12 +23,14 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             <NavLink href="/panel/sandbox">Sandbox</NavLink>
           </nav>
           <form action="/auth/signout" method="post">
+            <ThemeToggle />
             <span>{user.email}</span>
             <button type="submit" className="linklike">Sair</button>
           </form>
         </div>
       </header>
       <div id="main">{children}</div>
+      <HelpChat />
     </>
   );
 }
