@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AutoRefresh } from "../../AutoRefresh";
 import { notFound } from "next/navigation";
 import { readAssistantSettings } from "@post-lead/core";
-import { headers } from "next/headers";
+import { appOrigin } from "@/lib/origin";
 import { requireOperation, requireUser } from "@/lib/auth";
 import { clientLinkToken } from "@/lib/clientLink";
 import { LeadPanel, QueueCard, QueueRow } from "./Queue";
@@ -36,7 +36,7 @@ export default async function OperationPage({
     activationSummary(operation.id),
   ]);
 
-  const origin = (await headers()).get("origin") ?? process.env.APP_URL ?? "";
+  const origin = await appOrigin();
   const clientUrl = `${origin}/c/${clientLinkToken(operation.id, operation.clientLinkVersion)}`;
   const late = leads.filter((l) => l.temperature === "late").length;
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { appOrigin } from "@/lib/origin";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,7 +10,7 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const email = z.email().safeParse(String(formData.get("email") ?? "").trim());
   if (!email.success) return { status: "error", message: "Digite um e-mail válido." };
 
-  const origin = (await headers()).get("origin") ?? process.env.APP_URL ?? "";
+  const origin = await appOrigin();
   const next = String(formData.get("next") ?? "/panel");
 
   const supabase = await createSupabaseServerClient();
