@@ -89,7 +89,7 @@ export default async function PanelHome() {
                     <>
                       <span className="health-figures">
                         <span><b>{leadsLast7Days}</b><span>leads em 7 dias</span></span>
-                        <span><b>{week?.medianBusinessResponseMinutes == null ? "–" : `${week.medianBusinessResponseMinutes} min`}</b><span>resposta da equipe</span></span>
+                        <span><b>{week?.medianBusinessResponseMinutes == null ? "–" : `${Math.round(week.medianBusinessResponseMinutes)} min`}</b><span>resposta da equipe</span></span>
                         <span><b>{open}</b><span>em aberto</span></span>
                       </span>
                       {open > 0 && (

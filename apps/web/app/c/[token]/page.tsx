@@ -42,7 +42,7 @@ export default async function ClientView({ params }: { params: Promise<{ token: 
         <div className="stat"><b>{week.leadsReceived}</b><span>leads nos últimos 7 dias</span></div>
         <div className="stat"><b>{pct(week.contactedWithinMinuteRate)}</b><span>receberam contato em até 1 min</span></div>
         <div className="stat">
-          <b>{week.medianBusinessResponseMinutes === null ? "–" : `${week.medianBusinessResponseMinutes} min`}</b>
+          <b>{week.medianBusinessResponseMinutes === null ? "–" : `${Math.round(week.medianBusinessResponseMinutes)} min`}</b>
           <span>tempo da sua equipe para responder</span>
         </div>
         <div className="stat"><b>{week.repliedWithoutBusinessAnswer}</b><span>escreveram e ficaram sem resposta</span></div>

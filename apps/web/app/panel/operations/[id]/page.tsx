@@ -75,7 +75,7 @@ export default async function OperationPage({
         <div><b>{week.leadsReceived}</b><span>leads em 7 dias</span></div>
         <div><b>{pct(week.contactedWithinMinuteRate)}</b><span>respondidos em até 1 min</span></div>
         <div>
-          <b>{week.medianBusinessResponseMinutes === null ? "–" : `${week.medianBusinessResponseMinutes} min`}</b>
+          <b>{week.medianBusinessResponseMinutes === null ? "–" : `${Math.round(week.medianBusinessResponseMinutes)} min`}</b>
           <span>tempo de resposta da equipe</span>
         </div>
         <div><b>{week.repliedWithoutBusinessAnswer}</b><span>ficaram sem resposta</span></div>
@@ -219,7 +219,7 @@ export default async function OperationPage({
                 <li>
                   <span>Antes da ferramenta</span>
                   <span className="small">
-                    {activation.before.medianResponseMinutes === null ? "–" : `resposta em ${activation.before.medianResponseMinutes} min`}
+                    {activation.before.medianResponseMinutes === null ? "–" : `resposta em ${Math.round(activation.before.medianResponseMinutes)} min`}
                     {activation.before.unansweredRate !== null && ` · ${activation.before.unansweredRate}% sem resposta`}
                   </span>
                 </li>

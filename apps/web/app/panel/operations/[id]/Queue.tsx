@@ -33,7 +33,7 @@ function name(lead: LeadRow) {
 }
 
 function source(lead: LeadRow) {
-  return lead.source === "whatsapp" ? "direto no WhatsApp" : (SOURCE_LABEL[lead.source] ?? lead.source).toLowerCase();
+  return lead.source === "whatsapp" ? "Direto no WhatsApp" : (SOURCE_LABEL[lead.source] ?? lead.source);
 }
 
 function preview(lead: LeadRow) {
@@ -59,7 +59,7 @@ export function QueueCard({ lead, href, selected, now }: { lead: LeadRow; href: 
         <span className="queue-text">{preview(lead)}</span>
         <span className="small">
           {source(lead)}
-          {lead.assistantLabel ? ` · ${lead.assistantLabel.toLowerCase()}` : ""}
+          {lead.assistantLabel ? ` · ${lead.assistantLabel}` : ""}
         </span>
       </span>
     </Link>
